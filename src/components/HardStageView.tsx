@@ -13,6 +13,7 @@ import { runHardCodeSandboxed } from '@/engine/sandboxRunner';
 import { showCall, showValue } from '@/lib/show';
 import { cn } from '@/lib/utils';
 import { loadDraft, saveDraft } from '@/store/attempts';
+import type { ApproachRule } from '@/types/curriculum';
 
 /** Most used first, counted over the sample solutions of all lessons. */
 const SYMBOLS = [...`;=(){}.+[]',-<>!%*&|/"`];
@@ -23,6 +24,16 @@ const BASIC_SETUP = { autocompletion: false, completionKeymap: false, foldGutter
 /** Same dark panel as CodePanel; must outrank one-dark. */
 const PANEL_THEME = Prec.highest(
   EditorView.theme({ '&, .cm-gutters': { backgroundColor: 'var(--color-zinc-950)' } }, { dark: true }),
+);
+
+const ApproachList = ({ approaches }: { approaches: ApproachRule[] }) => (
+  <ul className="list-inside list-disc">
+    {approaches.map((a) => (
+      <li key={a.id}>
+        {a.label} · {a.complexity}
+      </li>
+    ))}
+  </ul>
 );
 
 function Test({ test, input }: { test: TestCaseResult; input: string }) {
@@ -77,6 +88,8 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
   const [run, setRun] = useState<{ result: HardEvaluationResult; analysis: HardCodeAnalysis } | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<'passed' | 'stuck' | null>(null);
+  /** The approach to leave out in "Coba cara lain", an extra round that is never recorded. */
+  const [avoid, setAvoid] = useState<ApproachRule | null>(null);
   const [solvedBefore] = useState(
     () => new Set(attempts.filter((a) => a.lessonId === lesson.id && a.tier === 'hard' && a.passed).map((a) => a.variant)),
   );
@@ -98,7 +111,17 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
   const change = (value: string) => {
     setCode(value);
     setConfirm(null);
-    saveDraft(draftId, { code: value });
+    saveDraft(avoid ? otherDraft(avoid) : draftId, { code: value });
+  };
+
+  // Its own draft, so the code that passed is never overwritten. Not named after the review, which is over by the next visit.
+  const otherDraft = (approach: ApproachRule) => `${sibling?.id ?? lesson.id}~${approach.id}`;
+  const tryOther = (approach: ApproachRule) => {
+    setAvoid(approach);
+    setCode(loadDraft(otherDraft(approach)).code ?? stage.starterCode);
+    setRun(null);
+    setPanelOpen(false);
+    hintButton.current?.focus();
   };
 
   const finish = (passed: boolean, help: boolean) => {
@@ -228,8 +251,15 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
       {hintsOpen && (
         <div className="flex min-w-0 shrink-0 flex-col items-start gap-2 text-sm">
           <h2 className="flex min-h-11 items-center text-base font-medium">Petunjuk</h2>
-          <p className="leading-relaxed whitespace-pre-wrap wrap-anywhere">{renderMessage(stage.hints[0])}</p>
-          {pseudo ? (
+          {/* The written hints lead to one approach, which may be the one to leave out now. */}
+          {avoid ? (
+            <p>Cara lain untuk soal ini:</p>
+          ) : (
+            <p className="leading-relaxed whitespace-pre-wrap wrap-anywhere">{renderMessage(stage.hints[0])}</p>
+          )}
+          {avoid ? (
+            <ApproachList approaches={stage.approaches.filter((a) => a.id !== avoid.id)} />
+          ) : pseudo ? (
             <div ref={grab('pseudo')} tabIndex={-1} className="w-full outline-none">
               <h3 className="font-medium">Pseudocode</h3>
               <p className="mt-1 font-mono whitespace-pre-wrap wrap-anywhere">{renderMessage(stage.hints[1])}</p>
@@ -297,6 +327,11 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
           {hiddenPassed > 0 && <p className="text-sm text-muted-foreground">{hiddenPassed} tes tersembunyi lulus</p>}
           {result.allPassed && (
             <div className="flex flex-col gap-2 border-t pt-3 text-sm">
+              {avoid && detected && (
+                <p className="font-medium">
+                  {detected.id === avoid.id ? `Lulus, tapi masih memakai "${avoid.label}".` : 'Dua cara berbeda untuk soal yang sama.'}
+                </p>
+              )}
               {detected && (
                 <p className="font-medium">
                   Caramu: {detected.label} · {detected.complexity}
@@ -306,14 +341,13 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
               {others.length > 0 && (
                 <div>
                   <p className="text-muted-foreground">{detected ? 'Cara lain' : 'Cara yang umum'}</p>
-                  <ul className="list-inside list-disc">
-                    {others.map((a) => (
-                      <li key={a.id}>
-                        {a.label} · {a.complexity}
-                      </li>
-                    ))}
-                  </ul>
+                  <ApproachList approaches={others} />
                 </div>
+              )}
+              {outcome === 'passed' && !avoid && detected && others.length > 0 && (
+                <Button variant="outline" className="min-h-11 self-start px-4" onClick={() => tryOther(detected)}>
+                  Coba cara lain
+                </Button>
               )}
               {leetcode && (
                 <a
@@ -429,12 +463,14 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
 
   return (
     <StageLayout
-      mission={review ? `Ulasan dari editor kosong. ${stage.mission}` : stage.mission}
+      mission={`${avoid ? `Kali ini tanpa "${avoid.label}". ` : review ? 'Ulasan dari editor kosong. ' : ''}${stage.mission}`}
       // Not stageExamples(): a sibling problem has its own function and tests.
       examples={stage.tests.slice(0, 2).map((t) => `${showCall(fnName, t.args)} → ${showValue(t.expected)}`)}
       fillCode
       code={
         <CodeMirror
+          // A new editor for the extra round, so undo cannot bring the passed code into it.
+          key={avoid?.id}
           ref={editor}
           value={code}
           onChange={change}

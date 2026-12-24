@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS, loadLesson } from '../index';
-import { createAtomicState, formatAtomicLines, submitAtomicToken } from '../../../engine/atomicEngine';
-import { GUIDED_TIERS, guidedVariants, type GuidedStage, type PreHardStage, type TraceFrame } from '../../../types/curriculum';
+import { pathCode } from '../../../engine/atomicEngine';
+import { GUIDED_TIERS, guidedVariants, type GuidedStage, type TraceFrame } from '../../../types/curriculum';
 
 /**
  * Runs the code a trace belongs to and checks that every frame really happens, in order.
@@ -106,16 +106,6 @@ function check(code: string, frames: TraceFrame[]): string | null {
 const guidedCode = (stage: GuidedStage) =>
   stage.lines.map((l) => l.map((p) => (p.kind === 'code' ? p.text : stage.blanks[p.blankIndex].answer)).join('')).join('\n');
 
-function preHardCode(stage: PreHardStage, branch: string) {
-  let state = createAtomicState(stage);
-  while (state.currentStepId !== null) {
-    const step = stage.steps[state.currentStepId];
-    const accepted = Object.keys(step.accept);
-    state = submitAtomicToken(stage, state, accepted.find((t) => step.branchOn?.[t] === branch) ?? accepted[0]).state;
-  }
-  return [stage.headerLine, ...formatAtomicLines(state.history).map((l) => l.text), stage.footerLine].join('\n');
-}
-
 describe('traces show what the code really does', () => {
   it.each(LESSONS.map((l) => l.id))('%s', async (id) => {
     const lesson = await loadLesson(id);
@@ -127,7 +117,7 @@ describe('traces show what the code really does', () => {
       });
     }
     for (const [branch, trace] of Object.entries(lesson.tiers.prehard.traceByBranch)) {
-      const wrong = check(preHardCode(lesson.tiers.prehard, branch), trace);
+      const wrong = check(pathCode(lesson.tiers.prehard, branch), trace);
       if (wrong) problems.push(`prehard ${branch}: ${wrong}`);
     }
     expect(problems).toEqual([]);

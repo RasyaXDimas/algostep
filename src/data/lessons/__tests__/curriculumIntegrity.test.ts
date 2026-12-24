@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS, loadLesson } from '../index';
-import { atomicScore, createAtomicState, formatAtomicLines, submitAtomicToken } from '../../../engine/atomicEngine';
+import { atomicScore, createAtomicState, formatAtomicLines, pathCode, submitAtomicToken } from '../../../engine/atomicEngine';
 import { buildOptions } from '../../../engine/guidedEngine';
 import { allTests, analyzeHardCode, evaluateHardCodeSync } from '../../../engine/hardEvaluator';
+import { similarity, versions } from '../../../engine/shapes';
 import { traceQuestions } from '../../../engine/traceQuiz';
 import {
   GUIDED_TIERS,
@@ -64,7 +65,7 @@ function checkHard(stage: HardStage, fnName: string, where: string) {
   }
 }
 
-/** Walks one path of the graph, always taking the tokens of `branch`. */
+/** Walks one path the way a learner who was asked for it does. */
 function walk(stage: PreHardStage, branch: string, autoPunctuation: boolean) {
   let state = createAtomicState(stage, autoPunctuation);
   while (state.currentStepId !== null) {
@@ -72,10 +73,15 @@ function walk(stage: PreHardStage, branch: string, autoPunctuation: boolean) {
     expect(step, `missing step "${state.currentStepId}"`).toBeDefined();
     const accepted = Object.keys(step.accept);
     const token = accepted.find((t) => step.branchOn?.[t] === branch) ?? accepted[0];
-    state = submitAtomicToken(stage, state, token, { autoPunctuation }).state;
+    const result = submitAtomicToken(stage, state, token, { autoPunctuation, requiredBranch: branch });
+    expect(result.ok, `${branch}: step "${state.currentStepId}" refuses its own token "${token}" (leftover branchOn?)`).toBe(true);
+    state = result.state;
   }
   return state;
 }
+
+const balanced = (line: string) =>
+  ['()', '[]'].every(([open, close]) => line.split(open).length === line.split(close).length);
 
 describe('lesson list', () => {
   it('has unique ids and a file for every lesson', async () => {
@@ -94,8 +100,8 @@ describe.each(LESSONS.map((l) => l.id))('%s', (id) => {
     for (const tier of GUIDED_TIERS) {
       const variants = guidedVariants(lesson, tier);
       if (tier !== 'easy') expect(variants.length, `${tier} needs a second variant`).toBeGreaterThanOrEqual(2);
-      const solutions = variants.map((v) => JSON.stringify([v.lines, v.blanks.map((b) => b.answer)]));
-      expect(new Set(solutions).size, `${tier}: variants are identical`).toBe(variants.length);
+      const codes = versions(lesson, tier).map((v) => v.code.replace(/\s+/g, ''));
+      expect(new Set(codes).size, `${tier}: two variants are the same code`).toBe(variants.length);
 
       variants.forEach((stage, vi) => {
         const where = `${tier}#${vi}`;
@@ -127,12 +133,14 @@ describe.each(LESSONS.map((l) => l.id))('%s', (id) => {
     const lesson = await loadLesson(id);
     const stage = lesson.tiers.prehard;
     const branches = Object.keys(stage.traceByBranch);
-    expect(branches.length).toBeGreaterThanOrEqual(1);
+    expect(branches.length, 'needs a second path').toBeGreaterThanOrEqual(2);
+    const shapes = GUIDED_TIERS.flatMap((tier) => versions(lesson, tier).map((v) => v.code));
 
     for (const branch of branches) {
-      const byHand = walk(stage, branch, false);
-      const code = [stage.headerLine, ...formatAtomicLines(byHand.history).map((l) => l.text), stage.footerLine].join('\n');
+      const code = pathCode(stage, branch);
       expect(solves(code, lesson), `${branch}:\n${code}`).toBe(true);
+      expect(code.split('\n').filter((line) => !balanced(line)), `${branch}: a line breaks inside brackets`).toEqual([]);
+      expect(Math.max(...shapes.map((s) => similarity(s, code))), `${branch}: follows no code of Easy to Challenge\n${code}`).toBeGreaterThanOrEqual(0.95);
       expect(atomicScore(walk(stage, branch, true)).total, `${branch}: taps`).toBeLessThanOrEqual(MAX_TAPS);
       checkTrace(stage.traceByBranch[branch], code, `prehard ${branch}`);
     }
@@ -143,7 +151,35 @@ describe.each(LESSONS.map((l) => l.id))('%s', (id) => {
       if (deck.length !== TIER_CONFIG.prehard.optionCount) problems.push(`${stepId}: deck has ${deck.length} options`);
       for (const token of Object.keys(step.accept)) if (!step.options.includes(token)) problems.push(`${stepId}: "${token}" missing from options`);
       for (const token of stage.pool) if (token in step.accept) problems.push(`${stepId}: pool contains the answer "${token}"`);
+      // `i = i + 1` and `i += 1` are as right as `i++`, so they are never offered as a mistake.
+      const op = Object.keys(step.accept).find((t) => /^(\+\+|--|[-+*/]=)$/.test(t));
+      if (op) for (const token of ['=', `${op[0]}=`]) if (token !== op && deck.includes(token)) problems.push(`${stepId}: "${token}" can also be right`);
     }
+
+    expect(similarity(pathCode(stage, branches[0]), pathCode(stage, branches[1])), 'the two paths are the same code').toBeLessThan(0.95);
+    const forks = Object.values(stage.steps).filter((s) => s.branchOn);
+    expect(forks, 'the paths part exactly once').toHaveLength(1);
+    const { accept, promptFor = {} } = forks[0];
+    expect(Object.keys(promptFor).sort(), 'promptFor needs a question for every path').toEqual([...branches].sort());
+    expect(new Set(Object.values(promptFor)).size, 'promptFor: both paths get the same question').toBe(branches.length);
+    for (const question of Object.values(promptFor))
+      for (const token of Object.keys(accept))
+        if (question.includes(`\`${token}\``) || question.split(/[^\w$]+/).includes(token)) problems.push(`promptFor gives away "${token}"`);
+
+    // Steps made by addPath(): every wrong token is explained and really wrong. Older hand-written steps lean on the pool.
+    const second = walk(stage, branches[1], false).history;
+    second.forEach((item, i) => {
+      const step = stage.steps[item.stepId];
+      if (!item.stepId.startsWith(branches[1])) return;
+      if (step.options.length !== 4) problems.push(`${item.stepId}: needs 4 options of its own, has ${step.options.length}`);
+      for (const option of step.options.filter((o) => !(o in step.accept))) {
+        if (!step.wrongHints[option]) problems.push(`${item.stepId}: no hint for "${option}"`);
+        if (STYLE_ONLY.test(option) || /^[(){}[\];,.]$/.test(item.token)) continue;
+        const swapped = formatAtomicLines(second.map((h, j) => (j === i ? { ...h, token: option } : h)));
+        const code = [stage.headerLine, ...swapped.map((l) => l.text), stage.footerLine].join('\n');
+        if (solves(code, lesson)) problems.push(`${item.stepId}: "${option}" instead of "${item.token}" also passes every test`);
+      }
+    });
     expect(problems).toEqual([]);
   });
 

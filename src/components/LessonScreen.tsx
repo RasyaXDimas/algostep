@@ -14,7 +14,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTi
 import { Skeleton } from '@/components/ui/skeleton';
 import { WorkedExample } from '@/components/WorkedExample';
 import { LESSON_IDS, loadLesson, metaOf, tiersOf, titleOf } from '@/data/lessons';
-import { LADDER, lessonState, nextStep, reviewProblem, type Attempt } from '@/engine/learner';
+import { isLow, LADDER, lessonState, nextStep, reviewProblem, type Attempt } from '@/engine/learner';
 import { href, type Route } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
 import { STAGE_GROUPS, TIER_CONFIG, TIER_ORDER, WRITE_TIERS, type AlgorithmLesson, type TierKey } from '@/types/curriculum';
@@ -42,7 +42,7 @@ function reasonFor(before: Attempt[], after: Attempt[], done: Attempt): string {
   const target = TIER_CONFIG[now.tier].label;
   // The worked example opens in front of the ladder stage, so those sentences name that one.
   const step = TIER_CONFIG[now.ladder].label;
-  const low = !done.passed || done.firstTry / done.total < LADDER.up;
+  const low = isLow(done);
 
   if (now.parkedUntil > done.at && now.parkedUntil !== old.parkedUntil)
     return `Soal ini disimpan dulu sampai ${shortDate(now.parkedUntil)}. Jeda sebentar membantu.`;
@@ -66,7 +66,7 @@ function reasonFor(before: Attempt[], after: Attempt[], done: Attempt): string {
         : `Lanjut ke ${step}, mulai dari contoh jadi.`;
     }
     return done.passed
-      ? `Kurang dari ${LADDER.up * 100}% benar di percobaan pertama, jadi diulang dulu.`
+      ? `Kurang dari ${LADDER.up * 100}% benar di percobaan pertama, jadi diulang dulu dengan kode yang sama.`
       : 'Belum berhasil, jadi diulang dulu.';
   }
   if (to - played > 1) return `Semua benar di percobaan pertama, jadi ${TIER_CONFIG[WRITE_TIERS[played + 1]].label} dilewati.`;
@@ -99,7 +99,7 @@ function NextActions({ before, attempts, done, here, onGo }: NextProps) {
       const fresh = lessonState(attempts, step.lessonId).status === 'new';
       label = `${fresh ? 'Soal berikutnya' : 'Lanjutkan'}: ${titleOf(step.lessonId)}`;
     } else if (step.tier === done.tier) {
-      label = step.tier === 'easy' || step.tier === 'hard' ? `Ulangi ${tier}` : 'Ulangi dengan variasi lain';
+      label = `Ulangi ${tier}`;
     } else {
       label = `${TIER_ORDER.indexOf(step.tier) > TIER_ORDER.indexOf(done.tier) ? 'Lanjut' : 'Latihan'}: ${tier}`;
     }

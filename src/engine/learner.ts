@@ -35,6 +35,11 @@ const DAY = 24 * 60 * 60 * 1000;
 const HARD = WRITE_TIERS.indexOf('hard');
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 
+const scoreOf = (a: Attempt) => (a.total > 0 ? a.firstTry / a.total : 0);
+
+/** Not passed, or too few answers right on the first try to move on. */
+export const isLow = (a: Attempt): boolean => !a.passed || scoreOf(a) < LADDER.up;
+
 export interface LessonState {
   /** Suggested stage, practice stages included. */
   tier: TierKey;
@@ -67,8 +72,7 @@ export function lessonState(attempts: Attempt[], lessonId: string): LessonState 
   for (const a of log) {
     const tier = (WRITE_TIERS as TierKey[]).indexOf(a.tier);
     if (tier < 0) continue; // practice stages never move the ladder
-    const score = a.total > 0 ? a.firstTry / a.total : 0;
-    const low = !a.passed || score < LADDER.up;
+    const low = isLow(a);
     if (tier === HARD && a.help) helped.add(a.variant);
     if (tier === HARD && a.passed && !helped.has(a.variant)) mastered = true;
 
@@ -113,7 +117,7 @@ export function lessonState(attempts: Attempt[], lessonId: string): LessonState 
         lowsSincePeak = lowsInRow = stuck = 0;
       }
     } else {
-      pos = Math.min(pos + (score >= LADDER.skip ? 2 : 1), HARD);
+      pos = Math.min(pos + (scoreOf(a) >= LADDER.skip ? 2 : 1), HARD);
       lowsInRow = 0;
     }
 
@@ -189,7 +193,7 @@ export function skillScores(attempts: Attempt[]): Record<SkillKey, number | null
   return { read: score('read'), write: score('write'), test: score('test'), change: score('change') };
 }
 
-/** Rotates variants: how often this tier was played decides which one is next. */
+/** How often a stage was finished; changes the order of the options each time. */
 export const timesPlayed = (attempts: Attempt[], lessonId: string, tier: TierKey) =>
   attempts.filter((a) => a.lessonId === lessonId && a.tier === tier).length;
 

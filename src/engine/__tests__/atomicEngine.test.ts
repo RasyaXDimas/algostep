@@ -6,7 +6,9 @@ import {
   undoAtomicToken,
   formatAtomicLines,
   classifyToken,
+  pathCode,
 } from '../atomicEngine';
+import { addPath, chain } from '../../data/lessons/helpers';
 import type { PreHardStage } from '../../types/curriculum';
 
 const branchingStage: PreHardStage = {
@@ -50,35 +52,32 @@ describe('atomicEngine', () => {
     let state = createAtomicState(branchingStage);
     const r1 = submitAtomicToken(branchingStage, state, 'while');
     expect(r1.ok).toBe(true);
-    expect(r1.state.activeBranch).toBe('while');
     expect(r1.state.currentStepId).toBe('w1');
 
-    // Undo should clear activeBranch and restore s1
+    // Undo goes back to the parting step.
     const undone = undoAtomicToken(r1.state);
     expect(undone.currentStepId).toBe('s1');
-    expect(undone.activeBranch).toBeNull();
     expect(undone.history).toHaveLength(0);
 
     // Choose alternative branch: for
     const rFor = submitAtomicToken(branchingStage, undone, 'for');
     expect(rFor.ok).toBe(true);
-    expect(rFor.state.activeBranch).toBe('for');
     const rDone = submitAtomicToken(branchingStage, rFor.state, '(');
     expect(rDone.isComplete).toBe(true);
   });
 
   it('formats tokens with smart spacing, indentation, and syntax classification', () => {
     const lines = formatAtomicLines([
-      { stepId: '1', token: 'let', newlineAfter: false, indentDelta: 0, branchSet: null },
-      { stepId: '2', token: 'max', newlineAfter: false, indentDelta: 0, branchSet: null },
-      { stepId: '3', token: '=', newlineAfter: false, indentDelta: 0, branchSet: null },
-      { stepId: '4', token: 'arr', newlineAfter: false, indentDelta: 0, branchSet: null },
-      { stepId: '5', token: '[', newlineAfter: false, indentDelta: 0, branchSet: null },
-      { stepId: '6', token: '0', newlineAfter: false, indentDelta: 0, branchSet: null },
-      { stepId: '7', token: ']', newlineAfter: false, indentDelta: 0, branchSet: null },
-      { stepId: '8', token: ';', newlineAfter: true, indentDelta: 0, branchSet: null },
-      { stepId: '9', token: 'while', newlineAfter: false, indentDelta: 0, branchSet: 'while' },
-      { stepId: '10', token: '(', newlineAfter: false, indentDelta: 0, branchSet: null },
+      { stepId: '1', token: 'let', newlineAfter: false, indentDelta: 0 },
+      { stepId: '2', token: 'max', newlineAfter: false, indentDelta: 0 },
+      { stepId: '3', token: '=', newlineAfter: false, indentDelta: 0 },
+      { stepId: '4', token: 'arr', newlineAfter: false, indentDelta: 0 },
+      { stepId: '5', token: '[', newlineAfter: false, indentDelta: 0 },
+      { stepId: '6', token: '0', newlineAfter: false, indentDelta: 0 },
+      { stepId: '7', token: ']', newlineAfter: false, indentDelta: 0 },
+      { stepId: '8', token: ';', newlineAfter: true, indentDelta: 0 },
+      { stepId: '9', token: 'while', newlineAfter: false, indentDelta: 0 },
+      { stepId: '10', token: '(', newlineAfter: false, indentDelta: 0 },
     ]);
 
     expect(lines).toHaveLength(2);
@@ -131,8 +130,19 @@ describe('automatic punctuation', () => {
 describe('spacing', () => {
   it('separates brackets from keywords and operators but not from names', () => {
     const line = (...tokens: string[]) =>
-      formatAtomicLines(tokens.map((token, i) => ({ stepId: String(i), token, newlineAfter: false, indentDelta: 0, branchSet: null })))[0].text.trim();
+      formatAtomicLines(tokens.map((token, i) => ({ stepId: String(i), token, newlineAfter: false, indentDelta: 0 })))[0].text.trim();
     expect(line('return', '[', 'i', ',', 'j', ']', ';')).toBe('return [i, j];');
     expect(line('if', '(', '!', 'seen', '.', 'has', '(', 'arr', '[', 'i', ']', ')', '&&', '(', 'a', ')', ')')).toBe('if (!seen.has(arr[i]) && (a))');
   });
+});
+
+it('addPath: paths that part inside a loop header keep their line breaks', () => {
+  const t = (token: string): [string, string, Record<string, string>] => [token, '', {}];
+  const header = [t('for'), '(', t('let'), t('i'), t('='), t('9'), ';', t('i'), ';', t('i--'), ')', '{', '}'];
+  const steps = addPath(chain(header), 's6', { down: 'x', up: 'y' }, '0', {}, [
+    ';', t('i'), ';', t('i++'), ')', '{', t('go'), '(', ')', ';', '}', t('return'), ';',
+  ]);
+  const stage: PreHardStage = { mission: '', headerLine: 'H', footerLine: 'F', startStep: 's1', steps, pool: [], traceByBranch: { down: [], up: [] } };
+  expect(pathCode(stage, 'up')).toBe('H\n  for (let i = 0; i; i++) {\n    go();\n  }\n  return;\nF');
+  expect(pathCode(stage, 'down')).toBe('H\n  for (let i = 9; i; i--) {\n  }\nF');
 });

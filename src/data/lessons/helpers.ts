@@ -48,10 +48,10 @@ const PUNCTUATION: Record<string, [prompt: string, wrongHints: Record<string, st
 
 /**
  * Builds a single-path Pre-Hard graph. Step ids are s1, s2, …; line breaks and indentation follow the tokens.
+ * `depth`: how many brackets are already open before the first token.
  */
-export function chain(links: Link[]): Record<string, AtomicStep> {
+export function chain(links: Link[], prefix = 's', depth = 0): Record<string, AtomicStep> {
   const tokens = links.map((l) => (typeof l === 'string' ? l : l[0]));
-  let depth = 0;
   return Object.fromEntries(
     links.map((link, i) => {
       const token = tokens[i];
@@ -68,11 +68,51 @@ export function chain(links: Link[]): Record<string, AtomicStep> {
       const step: AtomicStep = {
         prompt,
         options: [token, ...Object.keys(wrongHints)],
-        accept: { [token]: next === undefined ? null : `s${i + 2}` },
+        accept: { [token]: next === undefined ? null : `${prefix}${i + 2}` },
         wrongHints,
         ...(breaks && { newlineAfter: true, indentDelta }),
       };
-      return [`s${i + 1}`, step];
+      return [`${prefix}${i + 1}`, step];
     }),
   );
+}
+
+/**
+ * Adds a second path to a finished single-path graph. Both share every step before `at`.
+ * `prompts`: path name -> question at the parting step, the original path first.
+ * `token`: what the new path types there; `rest`: everything after it.
+ * `wrongHints`: the two wrong tokens left at the parting step, wrong for both paths.
+ */
+export function addPath(
+  steps: Record<string, AtomicStep>,
+  at: string,
+  prompts: Record<string, string>,
+  token: string,
+  wrongHints: Record<string, string>,
+  rest: Link[],
+): Record<string, AtomicStep> {
+  const [oldPath, newPath] = Object.keys(prompts);
+  const tokenOf = (id: string) => Object.keys(steps[id].accept)[0];
+  if (/^[;{}]$/.test(token) || steps[at].newlineAfter) throw new Error('Kedua jalur tidak bisa berpisah di akhir baris');
+
+  // The paths may part inside a loop header, where `;` does not end the line.
+  let depth = 0;
+  for (let id = Object.keys(steps)[0]; id !== at; id = steps[id].accept[tokenOf(id)]!) {
+    if (/^[([]$/.test(tokenOf(id))) depth++;
+    if (/^[)\]]$/.test(tokenOf(id))) depth--;
+  }
+
+  const old = tokenOf(at);
+  return {
+    ...steps,
+    [at]: {
+      prompt: prompts[oldPath],
+      promptFor: prompts,
+      options: [old, token, ...Object.keys(wrongHints)],
+      accept: { [old]: steps[at].accept[old], [token]: `${newPath}1` },
+      branchOn: { [old]: oldPath, [token]: newPath },
+      wrongHints,
+    },
+    ...chain(rest, newPath, depth),
+  };
 }

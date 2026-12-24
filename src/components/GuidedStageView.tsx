@@ -4,6 +4,7 @@ import { CodePanel, focusOnMount, stageExamples, StageLayout, SYN_CLASS, type St
 import { TraceQuiz } from '@/components/TraceQuiz';
 import { buildOptions, createGuidedState, guidedScore, isRevealed, submitGuidedChoice } from '@/engine/guidedEngine';
 import { timesPlayed } from '@/engine/learner';
+import { pickVariant, versions } from '@/engine/shapes';
 import { cn } from '@/lib/utils';
 import { guidedVariants, TIER_CONFIG, type GuidedTierKey, type TraceFrame } from '@/types/curriculum';
 
@@ -40,10 +41,9 @@ const EMPTY_SLOT = cn(SLOT, 'w-14 text-xs');
 
 export function GuidedStageView({ lesson, tier, attempts, onFinish, next }: StageProps & { tier: GuidedTierKey }) {
   const [{ played, variant, stage }] = useState(() => {
-    const variants = guidedVariants(lesson, tier);
-    const played = timesPlayed(attempts, lesson.id, tier);
-    const index = played % variants.length;
-    return { played, variant: index === 0 ? 'main' : `alt${index - 1}`, stage: variants[index] };
+    const variant = pickVariant(lesson, tier, attempts);
+    const stage = guidedVariants(lesson, tier)[versions(lesson, tier).findIndex((v) => v.variant === variant)];
+    return { played: timesPlayed(attempts, lesson.id, tier), variant, stage };
   });
   const [state, setState] = useState(() => createGuidedState(stage));
   const [feedback, setFeedback] = useState<Feedback | null>(null);

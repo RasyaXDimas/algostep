@@ -5,7 +5,6 @@ export interface AtomicHistoryItem {
   token: string;
   newlineAfter: boolean;
   indentDelta: number;
-  branchSet: string | null;
   /** Punctuation the engine typed for the learner. */
   auto?: boolean;
 }
@@ -13,7 +12,6 @@ export interface AtomicHistoryItem {
 export interface AtomicState {
   currentStepId: string | null;
   history: AtomicHistoryItem[];
-  activeBranch: string | null;
   /** Wrong tokens already tried at the current step. */
   wrongPicks: string[];
   /** Steps that were not right on the first try. */
@@ -44,15 +42,13 @@ const PUNCTUATION = /^[(){}[\];,.]$/;
 function pushToken(stage: PreHardStage, state: AtomicState, token: string, auto: boolean): AtomicState {
   const stepId = state.currentStepId!;
   const step = stage.steps[stepId];
-  const branchSet = step.branchOn?.[token] ?? null;
   return {
     ...state,
     currentStepId: step.accept[token],
     history: [
       ...state.history,
-      { stepId, token, newlineAfter: Boolean(step.newlineAfter), indentDelta: step.indentDelta ?? 0, branchSet, auto },
+      { stepId, token, newlineAfter: Boolean(step.newlineAfter), indentDelta: step.indentDelta ?? 0, auto },
     ],
-    activeBranch: branchSet ?? state.activeBranch,
     wrongPicks: [],
   };
 }
@@ -69,7 +65,7 @@ function skipPunctuation(stage: PreHardStage, state: AtomicState): AtomicState {
 
 /** `autoPunctuation` is on once the learner has finished one Pre-Hard by hand. */
 export function createAtomicState(stage: PreHardStage, autoPunctuation = false): AtomicState {
-  const state: AtomicState = { currentStepId: stage.startStep, history: [], activeBranch: null, wrongPicks: [], missed: [] };
+  const state: AtomicState = { currentStepId: stage.startStep, history: [], wrongPicks: [], missed: [] };
   return autoPunctuation ? skipPunctuation(stage, state) : state;
 }
 
@@ -121,7 +117,6 @@ export function undoAtomicToken(state: AtomicState): AtomicState {
     ...state,
     currentStepId: state.history[last].stepId,
     history,
-    activeBranch: history.findLast((h) => h.branchSet)?.branchSet ?? null,
     wrongPicks: [],
   };
 }
@@ -144,6 +139,17 @@ export function needsSpaceBetween(prev: string | null, curr: string): boolean {
   // `f(x)` but `if (`, `&& (` and `return (`.
   if (curr === '(') return ['kw', 'op'].includes(classifyToken(prev)) || prev === ',';
   return true;
+}
+
+/** The whole function as one path builds it. */
+export function pathCode(stage: PreHardStage, branch: string): string {
+  let state = createAtomicState(stage);
+  while (state.currentStepId !== null) {
+    const { accept, branchOn } = stage.steps[state.currentStepId];
+    const accepted = Object.keys(accept);
+    state = pushToken(stage, state, accepted.find((t) => branchOn?.[t] === branch) ?? accepted[0], false);
+  }
+  return [stage.headerLine, ...formatAtomicLines(state.history).map((l) => l.text), stage.footerLine].join('\n');
 }
 
 export function formatAtomicLines(history: AtomicHistoryItem[]): FormattedAtomicLine[] {

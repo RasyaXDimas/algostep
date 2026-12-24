@@ -110,7 +110,13 @@ const steps: Record<string, AtomicStep> = {
     'Pilih gaya penelusuran: lewat indeks (variabel berubah) atau nilai langsung (variabel tidak diisi ulang).',
     { let: 'i1', const: 'o1' },
     { var: 'Hindari `var`, cakupannya bocor ke luar loop.', arr: 'Deklarasikan variabel loop terlebih dahulu.' },
-    { branchOn: { let: 'for', const: 'forof' } }
+    {
+      branchOn: { let: 'for', const: 'forof' },
+      promptFor: {
+        for: 'Kali ini telusuri lewat posisi. Posisinya berubah terus. Keyword apa?',
+        forof: 'Kali ini ambil angkanya langsung, tanpa posisi. Variabelnya dibuat baru tiap putaran. Keyword apa?',
+      },
+    }
   ),
 
   // Branch: for...of
@@ -176,7 +182,7 @@ const steps: Record<string, AtomicStep> = {
   }),
   o16: step('Naikkan tepat satu langkah dengan operator singkat.', { '++': 'o17' }, {
     '--': 'Itu mengurangi hitungan.',
-    '=': 'Perlu operator yang langsung menaikkan nilai.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
   }),
   o17: step('Akhiri statement ini.', { ';': 'e1' }, {
     ',': 'Statement diakhiri titik koma.',
@@ -230,7 +236,7 @@ const steps: Record<string, AtomicStep> = {
   }),
   i12: step('Maju satu posisi.', { '++': 'i13' }, {
     '--': 'Posisi akan mundur dan keluar dari array.',
-    '=': 'Perlu operator yang langsung menaikkan nilai.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
   }),
   i13: step('Selesaikan header perulangan.', { ')': 'i14' }, {
     ']': 'Pasangan `(` adalah `)`.',
@@ -294,7 +300,7 @@ const steps: Record<string, AtomicStep> = {
   }),
   i28: step('Naikkan tepat satu langkah dengan operator singkat.', { '++': 'i29' }, {
     '--': 'Itu mengurangi hitungan.',
-    '=': 'Perlu operator yang langsung menaikkan nilai.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
   }),
   i29: step('Akhiri statement ini.', { ';': 'e1' }, {
     ',': 'Statement diakhiri titik koma.',

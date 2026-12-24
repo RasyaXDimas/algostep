@@ -1,5 +1,5 @@
 import type { AlgorithmLesson, AtomicStep, TraceFrame } from '../../types/curriculum';
-import { codeLines, slot } from './helpers';
+import { addPath, codeLines, slot } from './helpers';
 
 const mission = 'Kembalikan `str` dengan urutan karakternya terbalik. Huruf besar/kecil tetap, dan teks boleh kosong.';
 
@@ -97,7 +97,7 @@ const steps: Record<string, AtomicStep> = {
   a6: step('Ulangi untuk tiap karakter dengan loop yang header-nya sekaligus mengatur posisi.', { for: 'f1' }, {
     if: '`if` cuma mengecek satu kali.',
     while: 'Header `while` hanya berisi kondisi; posisinya harus kamu atur sendiri.',
-  }, { branchOn: { for: 'for' } }),
+  }),
   f1: step('Buka header perulangan.', { '(': 'f2' }, {
     '{': 'Header loop dibuka dengan kurung biasa dulu.',
     '[': 'Kurung siku untuk array atau indeks.',
@@ -161,7 +161,7 @@ const steps: Record<string, AtomicStep> = {
   }),
   f16: step('Bergerak satu posisi ke arah depan teks.', { '--': 'f17' }, {
     '++': 'Posisi naik terus dan loop tidak pernah berhenti.',
-    '=': 'Perlu operator yang langsung mengubah nilai.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
   }),
   f17: step('Selesaikan header perulangan.', { ')': 'f18' }, {
     ']': 'Pasangan `(` adalah `)`.',
@@ -176,7 +176,7 @@ const steps: Record<string, AtomicStep> = {
     i: 'Posisi sudah diatur oleh header loop.',
   }),
   b2: step('Sambungkan karakter baru di belakang isi lama.', { '+=': 'b3' }, {
-    '=': 'Ini menimpa isi lama, hanya satu karakter yang tersisa.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
     '-=': 'Teks tidak bisa dikurangi.',
   }),
   b3: step('Sumber karakter yang diambil.', { str: 'b4' }, {
@@ -331,13 +331,46 @@ const lesson: AlgorithmLesson = {
       headerLine: 'function balikTeks(str) {',
       footerLine: '}',
       startStep: 'a1',
-      steps,
+      steps: addPath(
+        steps,
+        'f5',
+        {
+          for: 'Kali ini jalan mundur dari belakang. Posisi awal dihitung dari mana?',
+          maju: 'Kali ini jalan maju dari depan. Posisi awal diisi apa?',
+        },
+        '0',
+        { hasil: '`hasil` masih kosong.', '-1': '`-1` bukan posisi karakter yang ada.' },
+        [
+          [';', 'Pisahkan bagian awal header.', { ',': 'Bagian header loop dipisahkan titik koma.', ')': 'Header belum selesai.', ':': 'Titik dua bukan pemisah header loop.' }],
+          ['i', 'Variabel yang diuji oleh syarat lanjut.', { str: 'Syarat loop menguji posisi.', hasil: 'Syarat loop menguji posisi.', let: 'Variabelnya sudah dideklarasikan.' }],
+          ['<', 'Lanjut selama posisi masih di dalam teks.', { '<=': 'Satu posisi di luar teks ikut terbaca.', '>': 'Syarat langsung salah, loop tidak jalan.', '===': 'Syarat langsung salah untuk teks yang panjang.' }],
+          ['str', 'Batas diambil dari teks yang mana?', { hasil: '`hasil` masih pendek saat loop berjalan.', i: 'Posisi tidak bisa menjadi batasnya sendiri.', length: '`length` harus diambil dari sebuah teks.' }],
+          '.',
+          ['length', 'Properti jumlah karakter.', { size: '`size` milik `Set`/`Map`, bukan string.', count: 'String tidak punya properti `count`.', push: '`push` milik array.' }],
+          [';', 'Pisahkan syarat dari langkah perulangan.', { ',': 'Gunakan titik koma di header loop.', ')': 'Masih ada bagian langkah perulangan.', ':': 'Titik dua bukan pemisah header loop.' }],
+          ['i', 'Variabel yang digerakkan tiap putaran.', { str: 'Teks input tidak digerakkan.', hasil: '`hasil` hanya berubah di dalam badan loop.', let: 'Variabelnya sudah dideklarasikan.' }],
+          ['++', 'Bergerak satu posisi ke arah belakang teks.', { '--': 'Posisi turun ke angka negatif, loop tidak berhenti.', '===': '`===` hanya membandingkan, nilainya tidak berubah.', '+': '`+` saja tidak menyimpan nilai baru.' }],
+          ')', '{',
+          ['hasil', 'Variabel mana yang diperbarui?', { str: 'String tidak bisa diubah di tempat.', i: 'Posisi sudah diatur oleh header loop.', length: '`length` bukan variabel di sini.' }],
+          ['=', 'Ganti isinya dengan susunan baru.', { '===': '`===` membandingkan, bukan memberi nilai.', '*=': 'Teks tidak bisa dikalikan.', '-=': 'Teks tidak bisa dikurangi.' }],
+          ['str', 'Susunan baru diawali karakter yang sedang dibaca. Dari mana?', { hasil: 'Isi lama harus berada di belakang.', i: '`i` hanya angka posisi.', length: '`length` adalah jumlah karakter.' }],
+          '[',
+          ['i', 'Posisi mana?', { '0': 'Itu selalu karakter pertama.', length: '`length` bukan variabel di sini.', hasil: '`hasil` bukan angka posisi.' }],
+          ']',
+          ['+', 'Gabungkan dengan bagian lain.', { '-': 'Teks tidak bisa dikurangi.', '*': 'Teks tidak bisa dikalikan.', '||': 'Itu memilih salah satu, bukan menggabungkan.' }],
+          ['hasil', 'Apa yang diletakkan di belakang karakter baru?', { str: 'Seluruh teks asli ikut tertempel.', i: 'Angka posisi ikut tertempel.', "''": 'Karakter yang sudah terkumpul jadi hilang.' }],
+          ';', '}',
+          ['return', 'Serahkan hasil ke pemanggil fungsi.', { 'console.log': '`console.log` hanya menampilkan, pemanggil tetap menerima `undefined`.', let: 'Tidak perlu variabel baru.', if: 'Tidak ada yang diperiksa lagi.' }],
+          ['hasil', 'Nilai yang diserahkan.', { str: 'Itu teks asli, belum dibalik.', i: '`i` hanya hidup di dalam loop.', length: '`length` bukan variabel di sini.' }],
+          ';',
+        ],
+      ),
       // No `""`, `-1` or `charAt`: each of those would be a fair alternative.
       pool: [
         'if', 'else', 'switch', 'in', ':', '=>', 'Infinity', '==', '*', '/', '%',
         'function', 'new', 'break', 'continue', ',', 'push', 'null', '!',
       ],
-      traceByBranch: { for: trace },
+      traceByBranch: { for: trace, maju: forwardTrace },
     },
     hard: {
       mission,

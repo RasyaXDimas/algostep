@@ -113,6 +113,10 @@ const steps: Record<string, AtomicStep> = {
   }, { newlineAfter: true }),
   s6: {
     prompt: 'Mulai pengulangan. Pilih jenis loop.',
+    promptFor: {
+      while: 'Kali ini `n` sendiri yang dikurangi sampai habis. Loop apa yang cukup diberi satu syarat?',
+      for: 'Kali ini `n` tetap, dan penghitung naik dari 1. Loop apa yang mengatur penghitung di header-nya?',
+    },
     options: ['while', 'for', 'if'],
     accept: { while: 'w1', for: 'f1' },
     branchOn: { while: 'while', for: 'for' },
@@ -148,7 +152,7 @@ const steps: Record<string, AtomicStep> = {
     return: '`return` di dalam loop menghentikan fungsi di putaran pertama.',
   }),
   w8: step('Operator untuk mengakumulasi.', 'w9', '+=', {
-    '=': '`=` menimpa nilai lama. Gunakan `+=` agar terakumulasi.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
     '++': '`++` hanya menambah 1.',
   }),
   w9: step('Apa yang ditambahkan?', 'w10', 'n', {
@@ -165,7 +169,7 @@ const steps: Record<string, AtomicStep> = {
   }),
   w12: step('Bagaimana `n` berubah?', 'w13', '--', {
     '++': '`n++` membuat `n` terus naik: infinite loop.',
-    '=': '`n =` tidak diperlukan, cukup kurangi 1.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
   }),
   w13: step('Akhiri statement.', 'close', ';', {
     ')': 'Tidak ada `(` yang perlu ditutup.',
@@ -218,7 +222,7 @@ const steps: Record<string, AtomicStep> = {
   }),
   f12: step('Bagaimana penghitung berubah?', 'f13', '++', {
     '--': '`i--` membuat `i` terus turun: infinite loop.',
-    '=': '`i =` tidak diperlukan, cukup naikkan 1.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
   }),
   f13: step('Tutup header loop.', 'f14', ')', {
     ';': 'Setelah bagian update tidak perlu `;`.',
@@ -233,7 +237,7 @@ const steps: Record<string, AtomicStep> = {
     return: '`return` di dalam loop menghentikan fungsi di putaran pertama.',
   }),
   f16: step('Operator untuk mengakumulasi.', 'f17', '+=', {
-    '=': '`=` menimpa nilai lama. Gunakan `+=` agar terakumulasi.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
     '++': '`++` hanya menambah 1.',
   }),
   f17: step('Apa yang ditambahkan?', 'f18', 'i', {

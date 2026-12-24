@@ -10,13 +10,14 @@ import { ATTEMPTS_KEY } from '@/store/attempts';
 import type { TierKey } from '@/types/curriculum';
 
 let fail = false;
+let low = false;
 // Stateful, so a remount after finishing would show.
 const Stage = ({ onFinish, next, lesson, problemId = 'main', headline }: StageProps & { problemId?: string; headline?: ReactNode }) => {
   const [done, setDone] = useState(false);
   const finish = () => {
     setDone(true);
     const total = lesson.id === 'two-sum' ? 3 : 1;
-    onFinish({ variant: problemId, passed: !fail, firstTry: fail ? 0 : total, total, help: false });
+    onFinish({ variant: problemId, passed: !fail, firstTry: fail || low ? 0 : total, total, help: false });
   };
   return (
     <>
@@ -61,6 +62,7 @@ const open = (hash: string) => {
 afterEach(() => {
   cleanup();
   fail = false;
+  low = false;
   localStorage.clear();
   location.hash = '';
 });
@@ -138,6 +140,15 @@ test('a lesson without practice lists six stages and no practice groups', async 
   expect(screen.getByRole('button', { name: /Pilih tahap/ }).textContent).toContain('Tahap 1/6');
   expect(screen.queryByRole('link', { name: /Baca/ })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Tulis sendiri' })).toBeTruthy();
+});
+
+test('a low result offers the same stage with the same code', async () => {
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('sum-to-n', 'easy', 1, { firstTry: 2, total: 3 })]));
+  await act(async () => void open('#/sum-to-n/medium'));
+  low = true;
+  fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
+  expect(screen.getByRole('status').textContent).toBe('Kurang dari 60% benar di percobaan pertama, jadi diulang dulu dengan kode yang sama.');
+  expect(screen.getByRole('link', { name: 'Ulangi Medium' })).toBeTruthy();
 });
 
 test('a low result followed by a practice stage names that stage', async () => {

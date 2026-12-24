@@ -93,7 +93,21 @@ it.each([false, true])('Pre-Hard to the end, automatic punctuation %s', (auto) =
   const score = atomicScore(state);
   expect(score.total).toBeLessThanOrEqual(Object.keys(stage.steps).length);
   expect(onFinish).toHaveBeenCalledTimes(1);
-  expect(onFinish).toHaveBeenCalledWith({ variant: 'main', passed: true, ...score, help: false });
+  expect(onFinish).toHaveBeenCalledWith({ variant: 'map', passed: true, ...score, help: false });
+});
+
+it('Pre-Hard records the second path when that one was asked', () => {
+  const stage = lesson.tiers.prehard;
+  const onFinish = vi.fn();
+  render(<PreHardStageView lesson={lesson} attempts={[{ ...passedBefore, lessonId: lesson.id, variant: 'map' }]} onFinish={onFinish} next={null} />);
+  let state = createAtomicState(stage, true);
+  while (state.currentStepId !== null) {
+    const { accept, branchOn } = stage.steps[state.currentStepId];
+    const token = Object.keys(accept).find((t) => branchOn?.[t] === 'nested') ?? Object.keys(accept)[0];
+    pick(token);
+    state = submitAtomicToken(stage, state, token, { autoPunctuation: true }).state;
+  }
+  expect(onFinish.mock.calls[0][0]).toMatchObject({ variant: 'nested' });
 });
 
 it('Pre-Hard asks for the path that was not used last time', () => {
@@ -106,8 +120,20 @@ it('Pre-Hard asks for the path that was not used last time', () => {
     pick(token);
     state = submitAtomicToken(stage, state, token, { autoPunctuation: true }).state;
   }
+  // The question says in words which way is meant, before anything goes wrong.
+  expect(screen.getByText(/dikurangi sampai habis/)).toBeTruthy();
   pick('for');
   expect(panel().getByRole('status').textContent).toContain('while');
+});
+
+it('a step up asks for other code than the last stage', () => {
+  const easy: Attempt = { ...passedBefore, lessonId: lesson.id, tier: 'easy' };
+  const onFinish = vi.fn();
+  render(<GuidedStageView lesson={lesson} tier="medium" attempts={[easy]} onFinish={onFinish} next={null} />);
+  const [other] = lesson.altTiers.medium;
+  expect(screen.getByText(other.blanks[0].question)).toBeTruthy();
+  for (const blank of other.blanks) pick(blank.answer);
+  expect(onFinish.mock.calls[0][0]).toMatchObject({ variant: 'alt0', firstTry: other.blanks.length });
 });
 
 it('Easy shows the example calls, and no trace when the lesson has practice', () => {

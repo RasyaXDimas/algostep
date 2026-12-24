@@ -1,5 +1,5 @@
 import type { AlgorithmLesson, AtomicStep, TraceFrame } from '../../types/curriculum';
-import { codeLines, slot } from './helpers';
+import { addPath, codeLines, slot } from './helpers';
 
 const mission = 'Lengkapi `cariIndeks(arr, target)`: kembalikan posisi pertama `target`, atau `-1` jika tidak ada.';
 const array = [9, 4, 7, 2, 6];
@@ -92,7 +92,7 @@ const steps: Record<string, AtomicStep> = {
   }),
   f14: step('Maju satu posisi.', { '++': 'f15' }, {
     '--': 'Posisi akan mundur dan keluar dari array.',
-    '=': 'Perlu operator yang langsung menaikkan nilai.',
+    '===': '`===` hanya membandingkan, nilainya tidak berubah.',
   }),
   f15: step('Selesaikan header perulangan.', { ')': 'f16' }, {
     ']': 'Pasangan `(` adalah `)`.',
@@ -315,17 +315,66 @@ const lesson: AlgorithmLesson = {
       trace,
     },
     prehard: {
-      mission: 'Kosong total! Susun `cariIndeks(arr, target)` token demi token, mulai dari perulangannya.',
+      mission: 'Kosong total! Susun `cariIndeks(arr, target)` token demi token.',
       headerLine: 'function cariIndeks(arr, target) {',
       footerLine: '}',
       startStep: 'a1',
-      steps,
+      steps: addPath(
+        steps,
+        'a1',
+        {
+          for: 'Kali ini langsung telusuri array, dengan header loop yang sekaligus mengatur posisi. Mulai dengan apa?',
+          simpan: 'Kali ini siapkan dulu wadah jawaban, baru telusuri array. Mulai dengan apa?',
+        },
+        'let',
+        { if: '`if` cuma mengecek satu kali.', while: '`while` butuh penghitung yang sudah disiapkan, padahal belum ada.' },
+        [
+          ['posisi', 'Nama wadah untuk jawaban nanti.', { arr: '`arr` sudah dipakai parameter.', target: '`target` sudah dipakai parameter.', '0': 'Angka bukan nama variabel.' }],
+          ['=', 'Beri nilai awal.', { '===': '`===` membandingkan, bukan memberi nilai.', '<': 'Ini bukan kondisi.', '+=': 'Variabel baru belum punya nilai.' }],
+          ['-1', 'Nilai yang berarti "belum ketemu".', { '0': '`0` adalah posisi elemen pertama.', false: 'Yang diminta angka saat tidak ketemu.', 'arr.length': 'Itu banyaknya elemen, bukan penanda tidak ketemu.' }],
+          ';',
+          ['for', 'Sekarang telusuri array.', { if: '`if` cuma mengecek satu kali.', return: 'Belum ada yang dicari.', const: 'Yang dibutuhkan pengulangan, bukan variabel baru.' }],
+          '(',
+          ['let', 'Deklarasikan variabel posisi yang akan berubah.', { const: 'Posisi berubah tiap putaran, tidak bisa `const`.', var: '`var` bocor ke luar loop.', return: 'Header loop belum selesai.' }],
+          ['i', 'Nama variabel posisi.', { arr: '`arr` adalah array-nya.', target: '`target` adalah nilai yang dicari.', posisi: '`posisi` sudah dipakai untuk jawaban.' }],
+          ['=', 'Beri posisi awal.', { '===': '`===` membandingkan, bukan memberi nilai.', '<': '`<` untuk syarat.', '+=': 'Variabel baru belum punya nilai.' }],
+          ['0', 'Posisi elemen paling pertama.', { '1': 'Elemen pertama akan terlewat.', target: 'Nilai yang dicari bukan posisi awal.', 'arr.length': 'Itu sudah di luar array.' }],
+          [';', 'Pisahkan bagian awal header.', { ',': 'Bagian header loop dipisahkan titik koma.', ')': 'Header belum selesai.', ':': 'Titik dua bukan pemisah header loop.' }],
+          ['i', 'Variabel yang diuji oleh syarat lanjut.', { arr: 'Syarat loop menguji posisi.', target: 'Syarat loop menguji posisi.', posisi: 'Yang bergerak tiap putaran bukan itu.' }],
+          ['<', 'Lanjut selama posisi masih di dalam array.', { '>': 'Syarat langsung salah, loop tidak pernah jalan.', '===': 'Loop hanya jalan jika array kosong.', '=': '`=` mengisi nilai.' }],
+          ['arr', 'Batas diambil dari mana?', { target: '`target` bukan ukuran array.', posisi: '`posisi` hanya satu angka.', '0': 'Dengan batas `0` loop tidak jalan.' }],
+          '.',
+          ['length', 'Properti jumlah elemen.', { size: '`size` milik `Set`/`Map`, bukan array.', count: 'Array tidak punya properti `count`.', push: '`push` menambah elemen.' }],
+          [';', 'Pisahkan syarat dari langkah perulangan.', { ',': 'Gunakan titik koma di header loop.', ')': 'Masih ada bagian langkah perulangan.', ':': 'Titik dua bukan pemisah header loop.' }],
+          ['i', 'Variabel yang digerakkan tiap putaran.', { arr: 'Array tidak digerakkan.', target: 'Nilai yang dicari tidak berubah.', posisi: 'Itu wadah jawaban, bukan penghitung.' }],
+          ['++', 'Maju satu posisi.', { '--': 'Posisi mundur keluar dari array.', '===': '`===` hanya membandingkan, nilainya tidak berubah.', '+': '`+` saja tidak menyimpan nilai baru.' }],
+          ')', '{',
+          ['if', 'Periksa sekali apakah elemen ini yang dicari.', { for: 'Tidak perlu loop kedua.', return: 'Periksa dulu.', else: 'Belum ada `if` sebelumnya.' }],
+          '(',
+          ['arr', 'Mulai dari sumber elemen yang sedang dicek.', { i: '`i` hanya posisi, bukan nilainya.', posisi: '`posisi` adalah wadah jawaban.', length: '`length` adalah jumlah elemen.' }],
+          '[',
+          ['i', 'Posisi mana?', { '0': 'Itu selalu elemen pertama.', target: '`target` adalah nilai, bukan posisi.', posisi: '`posisi` belum menunjuk elemen.' }],
+          ']',
+          ['===', 'Operator untuk memastikan nilainya persis sama.', { '=': '`=` menimpa elemen array, bukan membandingkan.', '!==': 'Terbalik: yang berbeda malah dianggap cocok.', '<': 'Yang dicari nilai yang sama.' }],
+          ['target', 'Dibandingkan dengan apa?', { i: 'Jangan bandingkan nilai dengan posisi.', arr: 'Bandingkan dengan nilai yang dicari.', posisi: '`posisi` menyimpan jawaban, bukan yang dicari.' }],
+          ')', '{',
+          ['posisi', 'Ketemu. Variabel mana yang mencatat jawabannya?', { arr: 'Array tidak diubah.', target: 'Nilai yang dicari tidak diubah.', i: 'Penghitung tidak perlu diubah di sini.' }],
+          ['=', 'Catat jawabannya.', { '===': '`===` hanya membandingkan.', '+=': 'Posisi ditambahkan ke nilai lama, hasilnya meleset.', '=>': '`=>` membuat fungsi.' }],
+          ['i', 'Apa yang dicatat?', { target: 'Pemanggil sudah tahu nilainya, yang diminta posisinya.', 'arr[i]': 'Itu nilai elemen, bukan posisinya.', posisi: 'Nilainya jadi tidak berubah.' }],
+          ';',
+          ['break', 'Sudah dicatat, tidak perlu lanjut mencari.', { continue: 'Loop malah lanjut ke elemen berikutnya.', else: 'Tidak perlu cabang lain.', const: 'Tidak perlu variabel baru.' }],
+          ';', '}', '}',
+          ['return', 'Serahkan jawabannya ke pemanggil.', { break: 'Sudah di luar loop.', const: 'Tidak perlu variabel baru.', if: 'Tidak ada yang diperiksa lagi.' }],
+          ['posisi', 'Nilai yang diserahkan.', { i: '`i` hanya hidup di dalam loop.', target: 'Yang diminta posisinya.', '-1': 'Selalu melaporkan tidak ketemu.' }],
+          ';',
+        ],
+      ),
       // No `!=`/`!==` (valid loop condition), no `+=`, `target`, `return`: each could be a fair alternative.
       pool: [
         'switch', 'in', ':', '=>', 'Infinity', '-=', '*', '/', '%', '+', 'function',
         'new', 'continue', ',', 'push', 'null', '!', 'true',
       ],
-      traceByBranch: { for: trace },
+      traceByBranch: { for: trace, simpan: posisiTrace },
     },
     hard: {
       mission: 'Tulis `cariIndeks(arr, target)` secara bebas. Kembalikan posisi pertama `target` di `arr`, atau `-1` jika tidak ada.',

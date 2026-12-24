@@ -94,8 +94,10 @@ export interface AtomicStep {
   options: string[];
   /** Maps accepted token -> next StepId (or null when the body is complete) */
   accept: Record<string, string | null>;
-  /** Optional branch tag set when choosing a multi-path token (e.g. while vs for) */
+  /** Where two paths part: accepted token -> path name. */
   branchOn?: Record<string, string>;
+  /** Where two paths part: path name -> the question that says in plain words which way is meant this time. */
+  promptFor?: Record<string, string>;
   newlineAfter?: boolean;
   indentDelta?: number;
   wrongHints: Record<string, string>;
@@ -109,6 +111,7 @@ export interface PreHardStage {
   steps: Record<string, AtomicStep>;
   /** Tokens that are wrong at EVERY step; pads decks that have only 3 core tokens. */
   pool: string[];
+  /** Path name -> its run-through. The original path stays first: old saved attempts may not name it. */
   traceByBranch: Record<string, TraceFrame[]>;
 }
 

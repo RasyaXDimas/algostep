@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { atomicScore, createAtomicState, formatAtomicLines, submitAtomicToken, undoAtomicToken } from '@/engine/atomicEngine';
 import { buildOptions, isRevealed } from '@/engine/guidedEngine';
 import { timesPlayed } from '@/engine/learner';
+import { pickVariant } from '@/engine/shapes';
 import { cn } from '@/lib/utils';
 import { TIER_CONFIG } from '@/types/curriculum';
 
@@ -15,13 +16,11 @@ export function PreHardStageView({ lesson, attempts, onFinish, next }: StageProp
   const [{ played, autoPunctuation, justUnlocked, requiredBranch }] = useState(() => {
     const played = timesPlayed(attempts, lesson.id, 'prehard');
     const passed = attempts.filter((a) => a.tier === 'prehard' && a.passed).length;
-    const branches = Object.keys(stage.traceByBranch);
-    const last = attempts.findLast((a) => a.lessonId === lesson.id && a.tier === 'prehard')?.variant;
     return {
       played,
       autoPunctuation: passed > 0,
       justUnlocked: passed === 1,
-      requiredBranch: branches.length > 1 && last ? branches[(branches.indexOf(last) + 1) % branches.length] : null,
+      requiredBranch: pickVariant(lesson, 'prehard', attempts),
     };
   });
   const [state, setState] = useState(() => createAtomicState(stage, autoPunctuation));
@@ -43,7 +42,7 @@ export function PreHardStageView({ lesson, attempts, onFinish, next }: StageProp
     return () => {
       setState(result.state);
       if (result.isComplete) {
-        onFinish({ variant: result.state.activeBranch ?? 'main', passed: true, ...atomicScore(result.state), help: false });
+        onFinish({ variant: requiredBranch, passed: true, ...atomicScore(result.state), help: false });
       }
     };
   };
@@ -71,14 +70,14 @@ export function PreHardStageView({ lesson, attempts, onFinish, next }: StageProp
 
   const revealed =
     step && isRevealed(state)
-      ? Object.keys(step.accept).find((t) => !requiredBranch || !step.branchOn?.[t] || step.branchOn[t] === requiredBranch)
+      ? Object.keys(step.accept).find((t) => !step.branchOn || step.branchOn[t] === requiredBranch)
       : undefined;
 
   return (
     <StageLayout
       mission={stage.mission}
       examples={stageExamples(lesson)}
-      question={step && { text: step.prompt, counter: `Token ke-${state.history.length + 1}` }}
+      question={step && { text: step.promptFor?.[requiredBranch] ?? step.prompt, counter: `Token ke-${state.history.length + 1}` }}
       code={<CodePanel lines={lines} minLines={lesson.tiers.easy.lines.length} activeKey={`${state.history.length} ${state.wrongPicks.length} ${feedback?.text}`} />}
       panel={
         step ? (
@@ -109,7 +108,7 @@ export function PreHardStageView({ lesson, attempts, onFinish, next }: StageProp
         ) : (
           <StageDone
             results={state.history.filter((h) => !h.auto).map((h) => !state.missed.includes(h.stepId))}
-            frames={stage.traceByBranch[state.activeBranch ?? Object.keys(stage.traceByBranch)[0]]}
+            frames={stage.traceByBranch[requiredBranch]}
           />
         )
       }
