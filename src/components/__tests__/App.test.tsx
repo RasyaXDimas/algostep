@@ -1,0 +1,206 @@
+// @vitest-environment jsdom
+import { useState, type ReactNode } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import App from '@/App';
+import { shortDate } from '@/components/LessonList';
+import type { StageProps } from '@/components/stage';
+import { lessonState, type Attempt } from '@/engine/learner';
+import { href, parseRoute } from '@/hooks/useRoute';
+import { ATTEMPTS_KEY } from '@/store/attempts';
+import type { TierKey } from '@/types/curriculum';
+
+let fail = false;
+// Stateful, so a remount after finishing would show.
+const Stage = ({ onFinish, next, lesson, problemId = 'main', headline }: StageProps & { problemId?: string; headline?: ReactNode }) => {
+  const [done, setDone] = useState(false);
+  const finish = () => {
+    setDone(true);
+    const total = lesson.id === 'two-sum' ? 3 : 1;
+    onFinish({ variant: problemId, passed: !fail, firstTry: fail ? 0 : total, total, help: false });
+  };
+  return (
+    <>
+      <button type="button" onClick={finish}>
+        {done ? 'sudah selesai' : 'selesaikan'}
+      </button>
+      {done && headline}
+      {next}
+    </>
+  );
+};
+vi.mock('@/components/GuidedStageView', () => ({ GuidedStageView: (p: StageProps) => <Stage {...p} /> }));
+vi.mock('@/components/PreHardStageView', () => ({ PreHardStageView: (p: StageProps) => <Stage {...p} /> }));
+// Shows the real finished-stage headline, so the test sees everything that names the score.
+vi.mock('@/components/ReadStageView', async () => {
+  const { StageDone } = await vi.importActual<typeof import('@/components/GuidedStageView')>('@/components/GuidedStageView');
+  return { ReadStageView: (p: StageProps) => <Stage {...p} headline={<StageDone results={[true]} />} /> };
+});
+vi.mock('@/components/TestStageView', () => ({ TestStageView: (p: StageProps) => <Stage {...p} /> }));
+vi.mock('@/components/ChangeStageView', () => ({ ChangeStageView: (p: StageProps) => <Stage {...p} /> }));
+vi.mock('@/components/HardStageView', () => ({ default: (p: StageProps) => <Stage {...p} /> }));
+vi.mock('@/components/WorkedExample', () => ({ WorkedExample: () => <p>contoh jadi</p> }));
+
+// Stands in for a download that fails; like the real loader, every call hands out a new promise.
+vi.mock('@/data/lessons', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/data/lessons')>();
+  return {
+    ...real,
+    loadLesson: (id: string) => (id === 'climbing-stairs' ? Promise.reject(new Error('offline')) : real.loadLesson(id)),
+  };
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+const attempt = (lessonId: string, tier: TierKey, at: number, patch: Partial<Attempt> = {}): Attempt => ({
+  lessonId, tier, variant: 'main', kind: 'learn', passed: true, firstTry: 1, total: 1, help: false, at, ...patch,
+});
+const open = (hash: string) => {
+  location.hash = hash;
+  return render(<App />);
+};
+
+afterEach(() => {
+  cleanup();
+  fail = false;
+  localStorage.clear();
+  location.hash = '';
+});
+
+test('parseRoute accepts known addresses and sends everything else home', () => {
+  expect(parseRoute('#/sum-to-n/easy')).toEqual({ screen: 'lesson', lessonId: 'sum-to-n', tier: 'easy', problemId: 'main' });
+  expect(parseRoute('#/two-sum/hard/k-diff-pair')).toMatchObject({ tier: 'hard', problemId: 'k-diff-pair' });
+  expect(parseRoute('#/two-sum/ulasan')).toMatchObject({ tier: 'ulasan' });
+  for (const bad of ['', '#', '#/', '#/nope/easy', '#/two-sum', '#/two-sum/nope', '#/two-sum/easy/x', '#/two-sum/hard/', '#/two-sum/hard/a/b', 'two-sum/easy']) {
+    expect(parseRoute(bad)).toEqual({ screen: 'home' });
+  }
+  expect(parseRoute('#/fizzbuzz/change')).toMatchObject({ lessonId: 'fizzbuzz', tier: 'change' });
+  expect(parseRoute('#/two-sum/change')).toEqual({ screen: 'home' });
+  expect(href('two-sum', 'hard', 'main')).toBe('#/two-sum/hard');
+  expect(href('two-sum', 'hard', 'k-diff-pair')).toBe('#/two-sum/hard/k-diff-pair');
+});
+
+test('a new learner gets "Mulai" to the first Easy stage', () => {
+  open('#/');
+  expect(screen.getByRole('link', { name: 'Mulai' }).getAttribute('href')).toBe('#/sum-to-n/easy');
+  expect(screen.getByText('0/20 dikuasai')).toBeTruthy();
+  expect(screen.getByText('Input mana yang membuatnya salah?')).toBeTruthy();
+  expect(screen.queryByText('Kemampuanmu')).toBeNull();
+});
+
+test('saved progress shows as status text and due reviews', () => {
+  const now = Date.now();
+  const seed = [
+    attempt('sum-to-n', 'hard', now - 10 * DAY),
+    attempt('find-max', 'hard', now - 9 * DAY, { help: true }),
+    attempt('count-even', 'easy', now),
+    // reverse-string: fails Hard twice, which parks it.
+    ...(['easy', 'advanced', 'prehard'] as const).map((t) => attempt('reverse-string', t, now)),
+    attempt('reverse-string', 'hard', now, { passed: false, firstTry: 0 }),
+    attempt('reverse-string', 'prehard', now),
+    attempt('reverse-string', 'hard', now, { passed: false, firstTry: 0 }),
+  ];
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(seed));
+  const parked = lessonState(seed, 'reverse-string').parkedUntil;
+  expect(parked).toBeGreaterThan(now);
+
+  open('#/');
+  const row = (title: string) => screen.getByRole('link', { name: new RegExp(`\\d\\s*${title}`) });
+  expect(row('Akumulasi').textContent).toContain('Dikuasai');
+  expect(row('Cari Nilai Maksimum').textContent).toContain('Selesai');
+  expect(row('Hitung Angka Genap').textContent).toContain('Advanced');
+  expect(row('Balikkan String').textContent).toContain(`Disimpan sampai ${shortDate(parked)}`);
+  expect(row('Pencarian Linear').textContent).toContain('Belum dimulai');
+  expect(screen.getByRole('link', { name: 'Ulas sekarang' }).getAttribute('href')).toBe('#/sum-to-n/ulasan');
+  expect(screen.getByText('Ulasan lain hari ini (1)')).toBeTruthy();
+  expect(screen.getByText('Kemampuanmu')).toBeTruthy();
+});
+
+test('a finished stage stays on screen, is saved and offers the next tier', async () => {
+  await act(async () => void open('#/two-sum/easy'));
+  fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
+  expect(screen.getByRole('link', { name: 'Lanjut: Advanced' }).getAttribute('href')).toBe('#/two-sum/advanced');
+  expect(screen.getByRole('status').textContent).toBe('Semua benar di percobaan pertama, jadi Medium dilewati.');
+  expect(screen.getByRole('button', { name: 'sudah selesai' })).toBeTruthy();
+  expect(JSON.parse(localStorage.getItem(ATTEMPTS_KEY)!)).toMatchObject([{ lessonId: 'two-sum', tier: 'easy', kind: 'learn' }]);
+});
+
+test('a lesson with practice leads from Baca to Easy and counts nine stages', async () => {
+  await act(async () => void open('#/fizzbuzz/read'));
+  fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
+  expect(screen.getAllByText(/benar di percobaan pertama/)).toHaveLength(1);
+  expect(screen.queryByRole('status')).toBeNull();
+  expect(screen.getByRole('link', { name: 'Lanjut: Easy' }).getAttribute('href')).toBe('#/fizzbuzz/easy');
+  expect(screen.getByRole('button', { name: /Pilih tahap/ }).textContent).toContain('Tahap 1/9');
+  expect(screen.getByRole('link', { current: 'page' }).textContent).toContain('Baca');
+});
+
+test('a lesson without practice lists six stages and no practice groups', async () => {
+  await act(async () => void open('#/two-sum/easy'));
+  expect(screen.getByRole('button', { name: /Pilih tahap/ }).textContent).toContain('Tahap 1/6');
+  expect(screen.queryByRole('link', { name: /Baca/ })).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Tulis sendiri' })).toBeTruthy();
+});
+
+test('a low result followed by a practice stage names that stage', async () => {
+  // Sent back from Hard to Pre-Hard, with Uji suggested first.
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('fizzbuzz', 'medium', 1), attempt('fizzbuzz', 'challenge', 2)]));
+  await act(async () => void open('#/fizzbuzz/hard'));
+  fail = true;
+  fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
+  expect(screen.getByRole('status').textContent).toBe('Belum pas. Coba Uji dulu, lalu lanjut di Pre-Hard.');
+  expect(screen.getByRole('link', { name: 'Latihan: Uji' })).toBeTruthy();
+});
+
+test('the worked example of the ladder stage is not put in front of Uji', async () => {
+  // Sent back from Hard: the example is pending for Pre-Hard while Uji is suggested.
+  const log = [
+    attempt('fizzbuzz', 'medium', 1),
+    attempt('fizzbuzz', 'challenge', 2),
+    attempt('fizzbuzz', 'hard', 3, { passed: false, firstTry: 0 }),
+  ];
+  expect(lessonState(log, 'fizzbuzz')).toMatchObject({ showExample: true, ladder: 'prehard', tier: 'test' });
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(log));
+  await act(async () => void open('#/fizzbuzz/test'));
+  expect(await screen.findByRole('button', { name: 'selesaikan' })).toBeTruthy();
+  expect(screen.queryByText('contoh jadi')).toBeNull();
+});
+
+test('the worked example opens in front of the ladder stage it is meant for', async () => {
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([
+    attempt('fizzbuzz', 'medium', 1),
+    attempt('fizzbuzz', 'challenge', 2),
+    attempt('fizzbuzz', 'hard', 3, { passed: false, firstTry: 0 }),
+  ]));
+  await act(async () => void open('#/fizzbuzz/prehard'));
+  expect(await screen.findByText('contoh jadi')).toBeTruthy();
+});
+
+test('"Kemampuanmu" averages the share of first-try answers per skill', () => {
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([
+    attempt('fizzbuzz', 'read', 1, { firstTry: 1, total: 4 }),
+    attempt('sum-to-n', 'easy', 2, { firstTry: 1, total: 2 }),
+    attempt('sum-to-n', 'medium', 3, { firstTry: 4, total: 4 }),
+  ]));
+  open('#/');
+  const rows = [...screen.getByRole('region', { name: 'Kemampuanmu' }).querySelectorAll('li')].map((li) => li.textContent);
+  expect(rows).toEqual(['Baca25%', 'Tulis75%', 'UjiBelum', 'UbahBelum']);
+});
+
+test('a review link turns into an unseen sibling problem', async () => {
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('two-sum', 'hard', Date.now() - 3 * DAY)]));
+  await act(async () => void open('#/two-sum/ulasan'));
+  await vi.waitFor(() => expect(location.hash).toBe('#/two-sum/hard/contains-duplicate'));
+});
+
+test('mastery reached through a review is announced', async () => {
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('two-sum', 'hard', Date.now() - 3 * DAY, { help: true })]));
+  await act(async () => void open('#/two-sum/hard/contains-duplicate'));
+  fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
+  expect(screen.getByRole('status').textContent).toContain('Dikuasai: Hard lulus tanpa bantuan.');
+});
+
+test('a lesson that cannot load says so instead of spinning', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await act(async () => void open('#/climbing-stairs/easy'));
+  expect(await screen.findByRole('button', { name: 'Coba lagi' })).toBeTruthy();
+  vi.restoreAllMocks();
+});
