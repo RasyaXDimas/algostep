@@ -2,12 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { applyTheme } from './lib/theme'
 
-// Follow the OS light/dark setting (shadcn reads the .dark class).
-const dark = window.matchMedia('(prefers-color-scheme: dark)')
-const applyTheme = () => document.documentElement.classList.toggle('dark', dark.matches)
 applyTheme()
-dark.addEventListener('change', applyTheme)
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme())
+window.addEventListener('storage', () => applyTheme()) // chosen in another tab
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

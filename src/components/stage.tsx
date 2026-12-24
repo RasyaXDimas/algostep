@@ -12,6 +12,8 @@ export interface StageProps {
   lesson: AlgorithmLesson;
   /** Log so far. It grows when the stage finishes, so read it once at mount (useState initializer). */
   attempts: Attempt[];
+  /** Log from before the stage finished; the same as `attempts` until then. */
+  before: Attempt[];
   onFinish: (result: StageResult) => void;
   /** What to do next; show it once the stage has finished. */
   next: ReactNode;
@@ -48,13 +50,13 @@ export function renderMessage(message: string) {
 export const stageExamples = (lesson: AlgorithmLesson): string[] =>
   lesson.tiers.hard.tests.slice(0, 2).map((t) => `${showCall(lesson.fnName, t.args)} → ${showValue(t.expected)}`);
 
-/** Phones show one or two lines; tapping opens the rest. Desktops, and `always`, show everything. */
-function Mission({ text, examples = [], always }: { text: string; examples?: string[]; always?: boolean }) {
+/** Phones show the first line; tapping opens the rest. Desktops, and `always`, show everything. */
+function Mission({ text, examples = [], always, lead }: { text: string; examples?: string[]; always?: boolean; lead?: boolean }) {
   const [tapped, setTapped] = useState(false);
   const open = always || tapped;
   return (
     // A sideways phone with the keyboard open has room for the editor only.
-    <div className="shrink-0 text-sm lg:py-2 lg:low:py-1 wide:short:group-has-[.cm-focused]/stage:hidden">
+    <div className="shrink-0 text-sm lg:pb-3 lg:low:pb-2 wide:short:group-has-[.cm-focused]/stage:hidden">
       {!always && (
         <button
           type="button"
@@ -62,17 +64,17 @@ function Mission({ text, examples = [], always }: { text: string; examples?: str
           onClick={() => setTapped(!tapped)}
           className="flex min-h-11 w-full items-center gap-2 text-left text-muted-foreground lg:hidden"
         >
-          <span className={cn('min-w-0 flex-1', !tapped && 'line-clamp-1 mid:line-clamp-2')}>{renderMessage(text)}</span>
+          <span className={cn('min-w-0 flex-1', !tapped && cn('line-clamp-1', lead && 'mid:line-clamp-2'))}>{renderMessage(text)}</span>
           <ChevronDownIcon aria-hidden className={cn('size-4 shrink-0 text-muted-foreground', tapped && 'rotate-180')} />
         </button>
       )}
-      <p className={cn('leading-snug lg:leading-relaxed lg:low:leading-snug', always ? 'py-2 lg:py-0' : 'hidden lg:block')}>{renderMessage(text)}</p>
+      <p className={cn('leading-snug lg:leading-relaxed lg:low:leading-snug', !lead && 'text-muted-foreground', always ? 'pt-1 pb-3 lg:py-0' : 'hidden lg:block')}>{renderMessage(text)}</p>
       {examples.length > 0 && (
         <ul
           aria-label="Contoh"
           className={cn(
             'flex-col gap-0.5 pb-2 font-mono text-xs text-muted-foreground wrap-anywhere lg:flex lg:flex-row lg:flex-wrap lg:gap-x-6 lg:pt-1 lg:pb-0',
-            open ? 'flex' : 'hidden tall:flex tall:max-lg:group-has-[.cm-focused]/stage:hidden',
+            open ? 'flex' : cn('hidden', lead && 'tall:flex tall:max-lg:group-has-[.cm-focused]/stage:hidden'),
           )}
         >
           {examples.map((example, i) => (
@@ -86,18 +88,22 @@ function Mission({ text, examples = [], always }: { text: string; examples?: str
   );
 }
 
-/** The question about the active slot, right above the code. The bar has the colour of that slot. */
+/** The question about the active slot: the first thing to read. */
 function Question({ text, counter, note }: { text: string; counter: string; note?: string }) {
   return (
-    // Room for two lines, so the code does not jump between questions.
-    <div className="mb-2 flex min-h-13 shrink-0 items-center gap-3 border-l-4 border-sky-500 pl-3 short:min-h-11 lg:low:min-h-11">
+    // Room for two lines, filled from the bottom, so the code does not jump between questions.
+    <div className="flex min-h-13 shrink-0 items-end gap-3 short:min-h-10 lg:min-h-14 lg:pb-1 lg:low:min-h-10">
       <div className="min-w-0 flex-1">
-        <p aria-live="polite" className="text-base leading-snug font-medium short:text-sm">
+        <h2
+          aria-live="polite"
+          // Longer ones would need a third line on a phone, or half of it for the whole sentences of "Ubah".
+          className={cn('font-semibold short:text-base', text.length > 40 ? 'text-base leading-snug' : 'text-xl leading-tight tracking-tight')}
+        >
           {renderMessage(text)}
-        </p>
-        {note && <p className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">{renderMessage(note)}</p>}
+        </h2>
+        {note && <p className="mt-1 text-sm wrap-anywhere short:text-xs">{renderMessage(note)}</p>}
       </div>
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{counter}</span>
+      <span className="shrink-0 pb-0.5 text-xs text-muted-foreground tabular-nums">{counter}</span>
     </div>
   );
 }
@@ -108,7 +114,7 @@ export interface StageLayoutProps {
   examples?: string[];
   /** Always show the whole mission and the examples. */
   missionOpen?: boolean;
-  /** What to fill in now, shown right above the code. `note` is one more line that stays visible. */
+  /** What to fill in now, shown first. `note` is one more line that stays visible. */
   question?: { text: string; counter: string; note?: string };
   /** Must scroll inside itself when there is little room (CodePanel does). */
   code: ReactNode;
@@ -123,7 +129,7 @@ export interface StageLayoutProps {
 }
 
 /**
- * One column: mission, question, code, panel. Sideways phones put the panel on the right, and so does the
+ * One column: question, mission, code, panel. Sideways phones put the panel on the right, and so does the
  * editor on desktops. The page itself never scrolls.
  */
 export function StageLayout({ mission, examples, missionOpen, question, code, fillCode, panel, emptyPanel, bar }: StageLayoutProps) {
@@ -138,14 +144,14 @@ export function StageLayout({ mission, examples, missionOpen, question, code, fi
     >
       <div
         className={cn(
-          'flex min-w-0 flex-col px-3 pb-2 lg:px-6',
+          'flex min-w-0 flex-col px-3 pb-2 lg:px-6 lg:pt-4 lg:low:pt-2',
           fillCode
             ? 'min-h-24 flex-1 wide:min-h-0 wide:pb-3'
             : cn('mx-auto w-full max-w-3xl side:min-h-0 side:pb-3', missionOpen ? 'min-h-72' : 'min-h-48'),
         )}
       >
-        <Mission text={mission} examples={examples} always={missionOpen} />
         {question && <Question {...question} />}
+        <Mission text={mission} examples={examples} always={missionOpen} lead={!question} />
         <div className="flex min-h-0 flex-1 flex-col">{code}</div>
       </div>
       <section
@@ -173,7 +179,7 @@ export function StageLayout({ mission, examples, missionOpen, question, code, fi
         ) : emptyPanel && (
           <p className="hidden p-3 text-sm text-muted-foreground wide:block short:hidden lg:p-4">{emptyPanel}</p>
         )}
-        {bar && <div className={cn('mt-auto shrink-0 border-t p-2', fillCode ? 'lg:px-4' : 'lg:px-6')}>{bar}</div>}
+        {bar && <div className={cn('mt-auto shrink-0 border-t px-3 py-2 short:px-2', fillCode ? 'lg:px-4' : 'lg:px-6')}>{bar}</div>}
       </section>
     </main>
   );
@@ -240,7 +246,7 @@ export function CodePanel({ lines, activeKey, minLines = 0, marks = {}, onLine, 
       role="region"
       aria-label="Kode"
       tabIndex={0}
-      className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg border border-zinc-950 bg-zinc-950 py-3 font-mono scheme-dark dark:border-border text-sm text-zinc-100 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 **:data-active:scroll-mx-10 max-h-fit"
+      className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg border border-code bg-code py-3 font-mono scheme-dark dark:border-border text-sm text-zinc-100 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 **:data-active:scroll-mx-10 max-h-fit"
     >
       <div className="w-max min-w-full" style={{ minHeight: `${minLines * 1.75}rem` }}>
         {lines.map((line, i) => {
@@ -261,7 +267,7 @@ export function CodePanel({ lines, activeKey, minLines = 0, marks = {}, onLine, 
               className={cn(
                 // Every line has the left edge, so a mark never moves the code.
                 'flex w-full items-center border-l-2 border-transparent pr-3 text-left',
-                tappable ? 'min-h-10 cursor-pointer hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white' : 'min-h-7',
+                tappable ? 'min-h-10 cursor-pointer border-b border-b-white/10 hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white' : 'min-h-7',
                 mark && MARK_CLASS[mark],
               )}
             >

@@ -2,10 +2,11 @@ import { ChevronRightIcon, RotateCcwIcon } from 'lucide-react';
 import { LessonList } from '@/components/LessonList';
 import { SkillIcon } from '@/components/SkillIcon';
 import { StageProgress } from '@/components/StageProgress';
+import { ThemeButton } from '@/components/ThemeButton';
 import { buttonVariants } from '@/components/ui/button';
-import { LESSON_IDS, LESSONS, metaOf, titleOf } from '@/data/lessons';
-import { dueReviews, lessonState, nextStep, skillScores, type Attempt } from '@/engine/learner';
-import { href } from '@/hooks/useRoute';
+import { LESSON_IDS, metaOf, titleOf } from '@/data/lessons';
+import { dueReviews, nextStep, skillScores, type Attempt } from '@/engine/learner';
+import { ACCOUNT_HREF, href } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
 import { SKILLS, TIER_CONFIG, type SkillKey } from '@/types/curriculum';
 
@@ -34,15 +35,17 @@ function Continue({ attempts, now }: { attempts: Attempt[]; now: number }) {
       <h2 id="lanjutkan" className="text-xs font-medium text-muted-foreground">
         {review ? 'Waktunya mengulas' : attempts.length === 0 ? 'Mulai dari sini' : 'Lanjutkan'}
       </h2>
-      <div>
-        <p className="text-lg font-semibold">{titleOf(step.lessonId)}</p>
-        <p className="text-sm text-muted-foreground">{metaOf(step.lessonId).goal}</p>
+      <div className="flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-lg leading-snug font-semibold">{titleOf(step.lessonId)}</p>
+          <p className="text-sm text-muted-foreground">{metaOf(step.lessonId).goal}</p>
+          <p className="mt-2 flex items-start gap-2 text-sm font-medium">
+            <SkillIcon skill={tier.skill} className="mt-0.5 size-4 shrink-0" />
+            {tier.label} · {tier.focus}
+          </p>
+        </div>
+        <StageProgress attempts={attempts} lessonId={step.lessonId} open={key} className="h-16 w-24 gap-0.75" />
       </div>
-      <p className="flex items-center gap-2 text-sm font-medium">
-        <SkillIcon skill={tier.skill} className="size-4 shrink-0" />
-        {tier.label} · {tier.focus}
-      </p>
-      <StageProgress attempts={attempts} lessonId={step.lessonId} open={key} />
       <a href={href(step.lessonId, review ? 'ulasan' : step.tier)} className={cn(buttonVariants(), 'min-h-12 text-base')}>
         {review ? 'Ulas sekarang' : attempts.length === 0 ? 'Mulai' : 'Lanjut'}
       </a>
@@ -52,24 +55,38 @@ function Continue({ attempts, now }: { attempts: Attempt[]; now: number }) {
 
 /** Before the first attempt: what the four skills ask. Afterwards: how each one is going. */
 function Skills({ attempts }: { attempts: Attempt[] }) {
-  const fresh = attempts.length === 0;
-  const scores = skillScores(attempts);
-  return (
-    <section aria-labelledby="kemampuan">
-      <h2 id="kemampuan" className={fresh ? 'sr-only' : 'pb-1 text-sm font-medium'}>
-        {fresh ? 'Empat kemampuan' : 'Kemampuanmu'}
-      </h2>
-      {!fresh && <p className="pb-1 text-xs text-muted-foreground">Benar di percobaan pertama</p>}
-      <ul>
-        {(Object.keys(SKILLS) as SkillKey[]).map((skill) => {
-          const score = scores[skill];
-          return (
+  const skills = Object.keys(SKILLS) as SkillKey[];
+  if (attempts.length === 0) {
+    return (
+      <section aria-labelledby="kemampuan" className="px-1">
+        <h2 id="kemampuan" className="pb-1 text-sm font-medium">
+          Yang kamu latih
+        </h2>
+        <ul>
+          {skills.map((skill) => (
             <li key={skill} className="flex items-center gap-2 py-1 text-sm">
               <SkillIcon skill={skill} className="size-4 shrink-0" />
               <span className="w-12 shrink-0 font-medium">{SKILLS[skill].label}</span>
-              <span className="min-w-0 flex-1 text-muted-foreground tabular-nums">
-                {fresh ? SKILLS[skill].question : score === null ? 'Belum' : `${Math.round(score * 100)}%`}
-              </span>
+              <span className="min-w-0 flex-1 text-muted-foreground">{SKILLS[skill].question}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+  const scores = skillScores(attempts);
+  return (
+    <section aria-labelledby="kemampuan" className="px-1">
+      <h2 id="kemampuan" className="pb-2 text-xs text-muted-foreground">
+        Benar di percobaan pertama
+      </h2>
+      <ul className="flex justify-between gap-2 text-sm">
+        {skills.map((skill) => {
+          const score = scores[skill];
+          return (
+            <li key={skill}>
+              <span className="block font-medium">{SKILLS[skill].label}</span>
+              <span className="block text-muted-foreground tabular-nums">{score === null ? 'Belum' : `${Math.round(score * 100)}%`}</span>
             </li>
           );
         })}
@@ -78,33 +95,42 @@ function Skills({ attempts }: { attempts: Attempt[] }) {
   );
 }
 
-export function HomeScreen({ attempts }: { attempts: Attempt[] }) {
+export interface HomeScreenProps {
+  attempts: Attempt[];
+  /** Signed-in user name. */
+  account: string | null;
+  /** The server asks to sign in again. */
+  expired: boolean;
+}
+
+export function HomeScreen({ attempts, account, expired }: HomeScreenProps) {
   const now = Date.now();
-  const mastered = LESSON_IDS.filter((id) => lessonState(attempts, id).status === 'mastered').length;
   // The first due review is already on the card above.
-  const due = dueReviews(attempts, LESSON_IDS, now);
-  const otherReviews = due.slice(1);
+  const otherReviews = dueReviews(attempts, LESSON_IDS, now).slice(1);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 lg:gap-8 lg:p-8">
-      <header className="flex items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">AlgoStep</h1>
-        <p className="text-sm text-muted-foreground">
-          {mastered}/{LESSONS.length} dikuasai
-        </p>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4 pt-2 lg:gap-6 lg:p-8 lg:pt-6">
+      <header className="flex items-center gap-1">
+        <h1 className="flex flex-1 items-center gap-2 text-xl font-semibold tracking-tight">
+          <span aria-hidden className="flex size-4.5 items-end gap-0.5">
+            {['h-2/5', 'h-7/10', 'h-full'].map((height) => (
+              <span key={height} className={cn('flex-1 rounded-[1px] bg-primary', height)} />
+            ))}
+          </span>
+          AlgoStep
+        </h1>
+        <ThemeButton />
+        <a href={ACCOUNT_HREF} className={cn(buttonVariants({ variant: 'ghost' }), '-mr-2.5 h-11 min-w-11')}>
+          {account && !expired && <span className="sr-only">Akun </span>}
+          <span className="max-w-32 truncate">{expired ? 'Masuk lagi' : (account ?? 'Masuk')}</span>
+        </a>
       </header>
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <div className="flex flex-col gap-5 lg:sticky lg:top-8">
-          {attempts.length === 0 && (
-            <>
-              <p className="text-sm leading-relaxed">Belajar algoritma sedikit demi sedikit lewat empat kemampuan.</p>
-              <Skills attempts={attempts} />
-            </>
-          )}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-12">
+        <div className="flex flex-col gap-5 lg:sticky lg:top-6">
           <Continue attempts={attempts} now={now} />
           {otherReviews.length > 0 && (
             <section aria-labelledby="ulasan">
-              <h2 id="ulasan" className="pb-1 text-sm font-medium">
+              <h2 id="ulasan" className="px-1 pb-1 text-sm font-medium">
                 Ulasan lain hari ini ({otherReviews.length})
               </h2>
               <ul>
@@ -112,7 +138,7 @@ export function HomeScreen({ attempts }: { attempts: Attempt[] }) {
                   <li key={id}>
                     <a
                       href={href(id, 'ulasan')}
-                      className="flex min-h-12 items-center gap-3 rounded-lg px-2 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="flex min-h-12 items-center gap-3 rounded-lg px-1 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       <RotateCcwIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                       <span className="min-w-0 flex-1">{titleOf(id)}</span>
@@ -123,7 +149,7 @@ export function HomeScreen({ attempts }: { attempts: Attempt[] }) {
               </ul>
             </section>
           )}
-          {attempts.length > 0 && <Skills attempts={attempts} />}
+          <Skills attempts={attempts} />
         </div>
         <LessonList attempts={attempts} />
       </div>

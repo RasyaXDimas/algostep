@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
+import { AccountScreen } from '@/components/AccountScreen';
 import { HomeScreen } from '@/components/HomeScreen';
 import { LessonScreen } from '@/components/LessonScreen';
 import { LESSONS } from '@/data/lessons';
-import type { Attempt } from '@/engine/learner';
+import { useProgress } from '@/hooks/useProgress';
 import { useRoute } from '@/hooks/useRoute';
-import { addAttempt, ATTEMPTS_KEY, loadAttempts } from '@/store/attempts';
 import { TIER_CONFIG } from '@/types/curriculum';
 
-/** iOS keeps the layout viewport full height under the on-screen keyboard, so shrink the app by hand. */
-function useKeyboardHeight() {
+/**
+ * iOS keeps the layout viewport full height under the on-screen keyboard, so shrink the lesson by hand.
+ * Only the lesson: on the account page, which scrolls, this would push the active field under the keyboard.
+ */
+function useKeyboardHeight(active: boolean) {
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    if (!viewport || !active) return;
     const fit = () => {
       const { style } = document.documentElement;
       if (viewport.scale === 1 && window.innerHeight - viewport.height > 100) {
@@ -22,45 +25,30 @@ function useKeyboardHeight() {
       }
     };
     viewport.addEventListener('resize', fit);
-    return () => viewport.removeEventListener('resize', fit);
-  }, []);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      document.documentElement.style.removeProperty('--app-height');
+    };
+  }, [active]);
 }
 
 export default function App() {
   const route = useRoute();
-  const [attempts, setAttempts] = useState(loadAttempts);
-  const askedToPersist = useRef(false);
-  useKeyboardHeight();
+  const progress = useProgress();
+  const { attempts, account, sync, record } = progress;
+  useKeyboardHeight(route.screen === 'lesson');
 
   const title =
     route.screen === 'home'
       ? 'AlgoStep'
-      : `${LESSONS.find((l) => l.id === route.lessonId)!.title} · ${TIER_CONFIG[route.tier === 'ulasan' ? 'hard' : route.tier].label} – AlgoStep`;
+      : route.screen === 'account'
+        ? 'Akun – AlgoStep'
+        : `${LESSONS.find((l) => l.id === route.lessonId)!.title} · ${TIER_CONFIG[route.tier === 'ulasan' ? 'hard' : route.tier].label} – AlgoStep`;
   useEffect(() => {
     document.title = title;
   }, [title]);
 
-  // Another tab finished a stage; without this, this tab would overwrite its result.
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === ATTEMPTS_KEY) setAttempts(loadAttempts());
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
-
-  const record = (attempt: Attempt) => {
-    setAttempts((saved) => addAttempt(saved, attempt));
-    // Asked after real progress exists, not on load.
-    if (!askedToPersist.current) {
-      askedToPersist.current = true;
-      void navigator.storage?.persist?.().catch(() => {});
-    }
-  };
-
-  return route.screen === 'home' ? (
-    <HomeScreen attempts={attempts} />
-  ) : (
-    <LessonScreen route={route} attempts={attempts} onAttempt={record} />
-  );
+  if (route.screen === 'account') return <AccountScreen progress={progress} invite={route.invite} />;
+  if (route.screen === 'home') return <HomeScreen attempts={attempts} account={account} expired={sync === 'expired'} />;
+  return <LessonScreen route={route} attempts={attempts} onAttempt={record} />;
 }

@@ -11,7 +11,7 @@ import { showCall, showValue } from '@/lib/show';
 import { cn } from '@/lib/utils';
 import type { ReadTask } from '@/types/curriculum';
 
-function ReadStage({ lesson, task, attempts, onFinish, next }: StageProps & { task: ReadTask }) {
+function ReadStage({ lesson, task, attempts, before, onFinish, next }: StageProps & { task: ReadTask }) {
   const [played] = useState(() => timesPlayed(attempts, lesson.id, 'read'));
   const [step, setStep] = useState<'predict' | 'trace' | 'purpose' | 'done'>('predict');
   const [guess, setGuess] = useState<string | null>(null);
@@ -65,7 +65,7 @@ function ReadStage({ lesson, task, attempts, onFinish, next }: StageProps & { ta
       code={<CodePanel lines={plainLines(codeLines(stageCode(stage)))} marks={marks} activeKey={`${step} ${frame}`} />}
       panel={
         step === 'done' ? (
-          <StageDone results={results} />
+          <StageDone lessonId={lesson.id} attempts={attempts} before={before} results={results} />
         ) : step === 'purpose' ? (
           <div key="purpose" ref={focusOnMount} tabIndex={-1} className="rounded">
             <ContextualDeck
@@ -88,7 +88,7 @@ function ReadStage({ lesson, task, attempts, onFinish, next }: StageProps & { ta
               <Button
                 key={option}
                 variant="outline"
-                className="h-auto min-h-12 min-w-0 font-mono whitespace-normal wrap-anywhere"
+                className="h-auto min-h-12 min-w-0 border-b-4 font-mono whitespace-normal wrap-anywhere active:border-b-2"
                 onClick={() => setGuess(option)}
               >
                 {option}

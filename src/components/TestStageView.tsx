@@ -9,7 +9,7 @@ import { timesPlayed } from '@/engine/learner';
 import { showCall, showValue } from '@/lib/show';
 import type { TestTask } from '@/types/curriculum';
 
-function TestStage({ lesson, tasks, attempts, onFinish, next }: StageProps & { tasks: TestTask[] }) {
+function TestStage({ lesson, tasks, attempts, before, onFinish, next }: StageProps & { tasks: TestTask[] }) {
   const [played] = useState(() => timesPlayed(attempts, lesson.id, 'test'));
   const [index, setIndex] = useState(0);
   const [wrongPicks, setWrongPicks] = useState<string[]>([]);
@@ -60,7 +60,7 @@ function TestStage({ lesson, tasks, attempts, onFinish, next }: StageProps & { t
       code={<CodePanel key={index} lines={lines} marks={{ [bugLine + 1]: 'bug' }} activeKey={`${wrongPicks.length} ${answered}`} />}
       panel={
         finished ? (
-          <StageDone results={results} />
+          <StageDone lessonId={lesson.id} attempts={attempts} before={before} results={results} />
         ) : answered ? (
           <div key={`answered ${index}`} ref={focusOnMount} tabIndex={-1} className="flex flex-col gap-1 rounded text-sm">
             <p className="font-mono text-xs text-muted-foreground wrap-anywhere">{showCall(lesson.fnName, task.inputs[breaking].args)}</p>

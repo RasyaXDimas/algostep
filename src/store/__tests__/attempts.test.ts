@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { lessonState } from '../../engine/learner';
-import { ATTEMPTS_KEY, V1_KEY, addAttempt, loadAttempts, loadDraft, saveDraft } from '../attempts';
+import { ATTEMPTS_KEY, V1_KEY, addAttempt, loadAccount, loadAttempts, loadDraft, mergeAttempts, saveAccount, saveAttempts, saveDraft } from '../attempts';
 
 beforeEach(() => localStorage.clear());
 
@@ -36,6 +36,34 @@ describe('attempts', () => {
     expect(localStorage.getItem(V1_KEY)).toBe(JSON.stringify(v1));
     localStorage.removeItem(V1_KEY);
     expect(loadAttempts()).toEqual(attempts);
+  });
+});
+
+describe('accounts', () => {
+  it('keeps each log apart, and only the guest log imports v1', () => {
+    localStorage.setItem(V1_KEY, JSON.stringify({ 'sum-to-n': { easy: { completed: true, bestAccuracy: 100 } } }));
+    expect(loadAttempts('rasya')).toEqual([]);
+    addAttempt(loadAttempts('rasya'), one, 'rasya');
+    expect(loadAttempts('rasya')).toEqual([one]);
+    expect(loadAttempts('budi')).toEqual([]);
+    expect(loadAttempts()).toHaveLength(1);
+    expect(loadAttempts()[0].at).toBe(0);
+    saveAttempts([]); // emptied, not removed: v1 must not come back
+    expect(loadAttempts()).toEqual([]);
+  });
+
+  it('remembers who is signed in', () => {
+    expect(loadAccount()).toBeNull();
+    saveAccount('rasya');
+    expect(loadAccount()).toBe('rasya');
+    saveAccount(null);
+    expect(loadAccount()).toBeNull();
+  });
+
+  it('merges two logs in time order without doubles, and equal times keep their order', () => {
+    const at = (time: number, variant = 'main') => ({ ...one, at: time, variant });
+    const merged = mergeAttempts([at(0, 'b'), at(0, 'a'), at(5)], [at(3), at(0, 'c'), at(5), at(0, 'a')]);
+    expect(merged.map((a) => `${a.at}${a.variant}`)).toEqual(['0b', '0a', '0c', '3main', '5main']);
   });
 });
 

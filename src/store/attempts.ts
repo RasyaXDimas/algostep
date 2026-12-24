@@ -1,9 +1,15 @@
 import type { Attempt } from '../engine/learner';
 import { TIER_ORDER, WRITE_TIERS, type TierKey } from '../types/curriculum';
 
+/** The guest log. Each account has its own, see logKey. */
 export const ATTEMPTS_KEY = 'algostep_attempts_v2';
+export const logKey = (account?: string | null) => (account ? `${ATTEMPTS_KEY}:${account}` : ATTEMPTS_KEY);
+/** Holds the signed-in user name as plain text. */
+export const ACCOUNT_KEY = 'algostep_account';
 export const V1_KEY = 'algostep_progress_v1';
-const draftKey = (problemId: string) => `algostep_draft_${problemId}`;
+const DRAFT = 'algostep_draft_';
+/** Each account has its own drafts. Names cannot contain a colon. */
+const draftKey = (problemId: string, account = loadAccount()) => `${DRAFT}${account ? `${account}:` : ''}${problemId}`;
 
 function read(key: string): unknown {
   try {
@@ -13,15 +19,17 @@ function read(key: string): unknown {
   }
 }
 
-function write(key: string, value: unknown): void {
+/** false = storage full or blocked: the session keeps working, it is just not saved. */
+function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Storage full or blocked: the session keeps working, it is just not saved.
+    return false;
   }
 }
 
-function isAttempt(value: unknown): value is Attempt {
+export function isAttempt(value: unknown): value is Attempt {
   const a = value as Attempt | null;
   return (
     typeof a === 'object' &&
@@ -54,18 +62,53 @@ function importV1(): Attempt[] {
   );
 }
 
-export function loadAttempts(): Attempt[] {
-  const saved = read(ATTEMPTS_KEY);
+export function loadAttempts(account?: string | null): Attempt[] {
+  const saved = read(logKey(account));
   if (Array.isArray(saved)) return saved.filter(isAttempt);
+  if (account) return [];
   const imported = importV1();
   if (imported.length > 0) write(ATTEMPTS_KEY, imported);
   return imported;
 }
 
-export function addAttempt(attempts: Attempt[], attempt: Attempt): Attempt[] {
+export function saveAttempts(attempts: Attempt[], account?: string | null): boolean {
+  return write(logKey(account), attempts);
+}
+
+export function addAttempt(attempts: Attempt[], attempt: Attempt, account?: string | null): Attempt[] {
   const next = [...attempts, attempt];
-  write(ATTEMPTS_KEY, next);
+  saveAttempts(next, account);
   return next;
+}
+
+/** What makes two entries the same one. The server uses the same key. */
+export const attemptKey = (a: Attempt) => `${a.at}|${a.lessonId}|${a.tier}|${a.variant}|${a.kind}`;
+
+/** Union of two logs, oldest first. Entries with the same time keep their order, `a` before `b`. */
+export function mergeAttempts(a: Attempt[], b: Attempt[]): Attempt[] {
+  const all = new Map<string, Attempt>();
+  for (const entry of [...a, ...b]) {
+    const key = attemptKey(entry);
+    if (!all.has(key)) all.set(key, entry);
+  }
+  return [...all.values()].sort((x, y) => x.at - y.at);
+}
+
+export function loadAccount(): string | null {
+  try {
+    return localStorage.getItem(ACCOUNT_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAccount(account: string | null): void {
+  try {
+    if (account) localStorage.setItem(ACCOUNT_KEY, account);
+    else localStorage.removeItem(ACCOUNT_KEY);
+  } catch {
+    // Same as write(): signed in until the page closes.
+  }
 }
 
 export interface Draft {
@@ -76,12 +119,26 @@ export interface Draft {
 }
 
 /** Drafts are per Hard problem: `<lessonId>` for the main one, the sibling id otherwise. */
-export function loadDraft(problemId: string): Draft {
-  const saved = read(draftKey(problemId)) as Partial<Draft> | null;
+export function loadDraft(problemId: string, account?: string | null): Draft {
+  const saved = read(draftKey(problemId, account)) as Partial<Draft> | null;
   return { code: typeof saved?.code === 'string' ? saved.code : null, help: saved?.help === true };
 }
 
-export function saveDraft(problemId: string, patch: Partial<Draft>): void {
-  const old = loadDraft(problemId);
-  write(draftKey(problemId), { ...old, ...patch, help: old.help || patch.help === true });
+export function saveDraft(problemId: string, patch: Partial<Draft>, account?: string | null): boolean {
+  const old = loadDraft(problemId, account);
+  return write(draftKey(problemId, account), { ...old, ...patch, help: old.help || patch.help === true });
+}
+
+/** Signing in takes the guest's drafts along: the code typed last wins, and help once used stays used. */
+export function moveDraftsTo(account: string): void {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(DRAFT) || key.includes(':')) continue;
+      const problemId = key.slice(DRAFT.length);
+      const { code, help } = loadDraft(problemId, null);
+      if (saveDraft(problemId, code === null ? { help } : { code, help }, account)) localStorage.removeItem(key);
+    }
+  } catch {
+    // Blocked storage has no drafts.
+  }
 }

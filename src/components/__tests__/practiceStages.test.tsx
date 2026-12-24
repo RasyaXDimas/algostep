@@ -80,7 +80,7 @@ const tap = (name: string | RegExp) => {
   expect(document.activeElement).not.toBe(document.body);
 };
 const text = () => screen.getByRole('main').textContent;
-const props = () => ({ lesson, attempts: [], onFinish: vi.fn(), next: <p>lanjut nanti</p> });
+const props = () => ({ lesson, attempts: [], before: [], onFinish: vi.fn(), next: <p>lanjut nanti</p> });
 
 it('Baca: a neutral guess, the run with marked lines, the purpose, one finish', () => {
   const p = props();

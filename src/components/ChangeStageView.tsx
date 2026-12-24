@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import type { ChangeTask } from '@/types/curriculum';
 
 
-function ChangeStage({ lesson, tasks, attempts, onFinish, next }: StageProps & { tasks: ChangeTask[] }) {
+function ChangeStage({ lesson, tasks, attempts, before, onFinish, next }: StageProps & { tasks: ChangeTask[] }) {
   const [played] = useState(() => timesPlayed(attempts, lesson.id, 'change'));
   const [index, setIndex] = useState(0);
   const [state, setState] = useState(createChangeState);
@@ -95,7 +95,7 @@ function ChangeStage({ lesson, tasks, attempts, onFinish, next }: StageProps & {
       }
       panel={
         finished ? (
-          <StageDone results={results} />
+          <StageDone lessonId={lesson.id} attempts={attempts} before={before} results={results} />
         ) : state.finished ? (
           <div key={`why ${index}`} ref={focusOnMount} tabIndex={-1} className="rounded text-sm">
             <p>{renderMessage(task.why)}</p>

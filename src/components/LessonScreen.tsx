@@ -9,6 +9,7 @@ import { SkillIcon } from '@/components/SkillIcon';
 import type { StageProps, StageResult } from '@/components/stage';
 import { passedTiers, stageGroups, StageProgress } from '@/components/StageProgress';
 import { TestStageView } from '@/components/TestStageView';
+import { ThemeButton } from '@/components/ThemeButton';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -173,6 +174,7 @@ function StageHost({ promise, route, tier, attempts, onAttempt, onGo }: StageHos
   const props: StageProps = {
     lesson,
     attempts,
+    before: finished?.before ?? attempts,
     onFinish,
     next: finished && (
       <NextActions {...finished} attempts={attempts} here={href(lesson.id, tier, problemId)} onGo={onGo} />
@@ -259,7 +261,7 @@ function StageList({ attempts, lessonId, open, onPick }: TierNavProps & { onPick
               href={href(lessonId, key)}
               aria-current={key === open ? 'page' : undefined}
               onClick={onPick}
-              className="flex min-h-11 items-center gap-2 rounded-lg px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-sky-500/15"
+              className="group flex min-h-11 items-center gap-2 rounded-lg px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-sky-500/15"
             >
               {solo && (
                 // Width and margin put the check column and the text where the indented rows have them.
@@ -271,10 +273,12 @@ function StageList({ attempts, lessonId, open, onPick }: TierNavProps & { onPick
                 {passed.has(key) && <CheckIcon role="img" aria-label="Sudah diselesaikan" className="size-4" />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm leading-tight font-medium">{TIER_CONFIG[key].label}</span>
-                <span className="block text-xs text-muted-foreground">{TIER_CONFIG[key].focus}</span>
+                <span className="flex items-center justify-between gap-2 text-sm leading-tight font-medium">
+                  {TIER_CONFIG[key].label}
+                  {key === suggested && <span className="shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-normal">Disarankan</span>}
+                </span>
+                <span className="block text-xs text-muted-foreground group-aria-[current=page]:text-foreground">{TIER_CONFIG[key].focus}</span>
               </span>
-              {key === suggested && <span className="shrink-0 rounded-full border px-1.5 py-0.5 text-xs">Disarankan</span>}
             </a>
           </li>
         ))}
@@ -285,15 +289,17 @@ function StageList({ attempts, lessonId, open, onPick }: TierNavProps & { onPick
 }
 
 /** Phones: one button that opens a bottom panel with the stages. */
-function TierSheet(props: TierNavProps) {
+function TierSheet({ step, ...props }: TierNavProps & { /** The blue step on the button. */ step?: TierKey }) {
   const [shown, setShown] = useState(false);
   const tiers = tiersOf(props.lessonId);
   return (
     <Sheet open={shown} onOpenChange={setShown}>
       <SheetTrigger asChild>
-        <Button variant="outline" className="min-h-11">
-          <span className="sr-only">Pilih tahap, sekarang </span>
-          Tahap {tiers.indexOf(props.open) + 1}/{tiers.length}
+        <Button variant="ghost" className="min-h-11 gap-3 px-2">
+          <span className="sr-only">
+            Pilih tahap, sekarang Tahap {tiers.indexOf(props.open) + 1}/{tiers.length}
+          </span>
+          <StageProgress {...props} open={step} className="h-7 w-20" />
           <ChevronDownIcon aria-hidden />
         </Button>
       </SheetTrigger>
@@ -339,6 +345,10 @@ export function LessonScreen({ route, attempts, onAttempt }: LessonScreenProps) 
   // rendering below it would suspend forever instead of showing the error.
   const promise = useMemo(() => loadLesson(lessonId), [lessonId, tries]);
   const visit = `${lessonId}/${route.tier}/${route.problemId}/${round}/${tries}`;
+  /** The visit whose stage has finished: from then on the stairs above show the next step, as the result does. */
+  const [ended, setEnded] = useState('');
+  if (ended && ended !== visit) setEnded('');
+  const { tier: suggested, reviewDue } = lessonState(attempts, lessonId);
 
   // A link to the address already open fires no hashchange, so remount by hand.
   const onGo = (event: MouseEvent, target: string) => {
@@ -348,14 +358,14 @@ export function LessonScreen({ route, attempts, onAttempt }: LessonScreenProps) 
   return (
     <div className="flex h-(--app-height) overflow-hidden">
       <aside className="hidden w-64 shrink-0 flex-col border-r lg:flex">
-        <a
-          href={href()}
-          className="flex min-h-11 shrink-0 items-center gap-2 border-b px-4 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-        >
-          <ArrowLeftIcon aria-hidden className="size-4" />
-          Semua soal
-        </a>
-        <div className="shrink-0 px-4 pt-3 pb-1">
+        <div className="flex shrink-0 items-center justify-between p-1.5">
+          <a href={href()} className={cn(buttonVariants({ variant: 'ghost' }), 'min-h-11')}>
+            <ArrowLeftIcon aria-hidden />
+            Semua soal
+          </a>
+          <ThemeButton />
+        </div>
+        <div className="shrink-0 px-4 pt-1 pb-2">
           <h1 className="leading-snug font-semibold">{titleOf(lessonId)}</h1>
           <p className="text-sm leading-snug text-muted-foreground">{metaOf(lessonId).goal}</p>
         </div>
@@ -365,7 +375,7 @@ export function LessonScreen({ route, attempts, onAttempt }: LessonScreenProps) 
       </aside>
       <div className={cn(column, 'min-w-0')}>
         <header className="shrink-0 lg:hidden">
-          <div className="flex h-13 items-center gap-2 px-2">
+          <div className="flex h-14 items-center gap-1 px-1 short:h-11">
             <a href={href()} className={cn(buttonVariants({ variant: 'ghost' }), 'size-11')}>
               <ArrowLeftIcon aria-hidden className="size-5" />
               <span className="sr-only">Kembali ke beranda</span>
@@ -374,9 +384,8 @@ export function LessonScreen({ route, attempts, onAttempt }: LessonScreenProps) 
               <h1 className="truncate text-sm font-semibold">{titleOf(lessonId)}</h1>
               <p className="truncate text-xs text-muted-foreground">{stageName(tier)}</p>
             </div>
-            <TierSheet attempts={attempts} lessonId={lessonId} open={tier} />
+            <TierSheet attempts={attempts} lessonId={lessonId} open={tier} step={ended !== visit ? tier : reviewDue === null ? suggested : undefined} />
           </div>
-          <StageProgress attempts={attempts} lessonId={lessonId} open={tier} />
         </header>
         <LoadBoundary
           key={visit}

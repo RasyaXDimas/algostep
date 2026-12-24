@@ -15,7 +15,7 @@ const mount = (code?: string, attempts: Attempt[] = []) => {
   if (code !== undefined) saveDraft('two-sum', { code });
   const onFinish = vi.fn();
   const view = render(
-    <HardStageView lesson={lesson} attempts={attempts} onFinish={onFinish} next={<button>Lanjut</button>} problemId="main" onProblem={() => {}} />,
+    <HardStageView lesson={lesson} attempts={attempts} before={[]} onFinish={onFinish} next={<button>Lanjut</button>} problemId="main" onProblem={() => {}} />,
   );
   return { ...view, onFinish };
 };
@@ -53,6 +53,16 @@ describe('HardStageView', () => {
     expect(screen.queryByText(/-5, 2, -4/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Soal serupa di LeetCode (nomor 1)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Lanjut' })).toBeTruthy();
+  });
+
+  it('celebrates the run that passed, once', async () => {
+    const { container } = mount(RIGHT);
+    const stairs = () => [container.querySelectorAll('p [aria-hidden] > span').length > 0, container.querySelector('.animate-climb') !== null];
+    await run(/dari \d+ lulus/);
+    expect(stairs()).toEqual([true, true]);
+    click('Tutup');
+    click('Petunjuk');
+    expect(stairs()).toEqual([true, false]);
   });
 
   it('remembers that the pseudocode was opened', async () => {

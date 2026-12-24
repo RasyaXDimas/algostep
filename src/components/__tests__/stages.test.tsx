@@ -2,12 +2,12 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { atomicScore, createAtomicState, submitAtomicToken } from '@/engine/atomicEngine';
-import type { Attempt } from '@/engine/learner';
+import { lessonState, type Attempt } from '@/engine/learner';
 import { traceQuestions } from '@/engine/traceQuiz';
 import { CodePanel } from '@/components/stage';
 import sumToN from '../../data/lessons/01-sum-to-n';
 import lesson from '../../data/lessons/09-two-sum';
-import { GuidedStageView } from '../GuidedStageView';
+import { GuidedStageView, StageDone } from '../GuidedStageView';
 import { PreHardStageView } from '../PreHardStageView';
 import { TraceQuiz } from '../TraceQuiz';
 
@@ -29,7 +29,7 @@ const pick = (name: string | RegExp) => {
 
 it('Easy: hint, struck out option, reveal, retry round, one finish', () => {
   const onFinish = vi.fn();
-  render(<GuidedStageView lesson={lesson} tier="easy" attempts={[]} onFinish={onFinish} next={<p>lanjut</p>} />);
+  render(<GuidedStageView lesson={lesson} tier="easy" attempts={[]} before={[]} onFinish={onFinish} next={<p>lanjut</p>} />);
   const { blanks } = lesson.tiers.easy;
 
   pick('1');
@@ -71,7 +71,7 @@ const passedBefore: Attempt = { lessonId: 'x', tier: 'prehard', variant: 'main',
 it.each([false, true])('Pre-Hard to the end, automatic punctuation %s', (auto) => {
   const stage = lesson.tiers.prehard;
   const onFinish = vi.fn();
-  render(<PreHardStageView lesson={lesson} attempts={auto ? [passedBefore] : []} onFinish={onFinish} next={null} />);
+  render(<PreHardStageView lesson={lesson} attempts={auto ? [passedBefore] : []} before={[]} onFinish={onFinish} next={null} />);
   expect(!!panel().queryByText(/diketik otomatis/)).toBe(auto);
   expect(button('Urungkan').getAttribute('aria-disabled')).toBe('true');
 
@@ -99,7 +99,7 @@ it.each([false, true])('Pre-Hard to the end, automatic punctuation %s', (auto) =
 it('Pre-Hard records the second path when that one was asked', () => {
   const stage = lesson.tiers.prehard;
   const onFinish = vi.fn();
-  render(<PreHardStageView lesson={lesson} attempts={[{ ...passedBefore, lessonId: lesson.id, variant: 'map' }]} onFinish={onFinish} next={null} />);
+  render(<PreHardStageView lesson={lesson} attempts={[{ ...passedBefore, lessonId: lesson.id, variant: 'map' }]} before={[]} onFinish={onFinish} next={null} />);
   let state = createAtomicState(stage, true);
   while (state.currentStepId !== null) {
     const { accept, branchOn } = stage.steps[state.currentStepId];
@@ -112,7 +112,7 @@ it('Pre-Hard records the second path when that one was asked', () => {
 
 it('Pre-Hard asks for the path that was not used last time', () => {
   const last: Attempt = { ...passedBefore, lessonId: 'sum-to-n', variant: 'for' };
-  render(<PreHardStageView lesson={sumToN} attempts={[last]} onFinish={vi.fn()} next={null} />);
+  render(<PreHardStageView lesson={sumToN} attempts={[last]} before={[]} onFinish={vi.fn()} next={null} />);
   const stage = sumToN.tiers.prehard;
   let state = createAtomicState(stage, true);
   while (!('for' in stage.steps[state.currentStepId!].accept)) {
@@ -129,7 +129,7 @@ it('Pre-Hard asks for the path that was not used last time', () => {
 it('a step up asks for other code than the last stage', () => {
   const easy: Attempt = { ...passedBefore, lessonId: lesson.id, tier: 'easy' };
   const onFinish = vi.fn();
-  render(<GuidedStageView lesson={lesson} tier="medium" attempts={[easy]} onFinish={onFinish} next={null} />);
+  render(<GuidedStageView lesson={lesson} tier="medium" attempts={[easy]} before={[]} onFinish={onFinish} next={null} />);
   const [other] = lesson.altTiers.medium;
   expect(screen.getByText(other.blanks[0].question)).toBeTruthy();
   for (const blank of other.blanks) pick(blank.answer);
@@ -138,7 +138,7 @@ it('a step up asks for other code than the last stage', () => {
 
 it('Easy shows the example calls, and no trace when the lesson has practice', () => {
   const stage = lesson.tiers.easy;
-  render(<GuidedStageView lesson={{ ...lesson, practice: {} as never }} tier="easy" attempts={[]} onFinish={vi.fn()} next={null} />);
+  render(<GuidedStageView lesson={{ ...lesson, practice: {} as never }} tier="easy" attempts={[]} before={[]} onFinish={vi.fn()} next={null} />);
   expect(within(screen.getByRole('list', { name: 'Contoh' })).getAllByRole('listitem')[0].textContent).toMatch(/^duaAngka\(.+\) → /);
   for (const blank of stage.blanks) pick(blank.answer);
   expect(panel().getByRole('heading', { level: 2 }).textContent).toBe('Semua benar di percobaan pertama');
@@ -146,7 +146,7 @@ it('Easy shows the example calls, and no trace when the lesson has practice', ()
 });
 
 it('Easy still ends with the run-through in a lesson without practice', () => {
-  render(<GuidedStageView lesson={lesson} tier="easy" attempts={[]} onFinish={vi.fn()} next={null} />);
+  render(<GuidedStageView lesson={lesson} tier="easy" attempts={[]} before={[]} onFinish={vi.fn()} next={null} />);
   for (const blank of lesson.tiers.easy.blanks) pick(blank.answer);
   expect(panel().getByText(/Langkah 1 dari/)).toBeTruthy();
 });
@@ -202,4 +202,20 @@ it('TraceQuiz asks before showing the value, and only once', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Mundur' }));
   fireEvent.click(maju()!);
   expect(screen.getByText(`Langkah ${question.frame + 1} dari ${frames.length}`)).toBeTruthy();
+});
+
+it('the stairs climb only on the way up', () => {
+  const log = (['easy', 'advanced', 'advanced'] as const).map(
+    (tier, at): Attempt => ({ lessonId: 'two-sum', tier, variant: 'main', kind: 'learn', passed: true, firstTry: at === 0 ? 1 : 0, total: 1, help: false, at }),
+  );
+  const climbs = (before: Attempt[], attempts: Attempt[]) => {
+    const view = render(<StageDone lessonId="two-sum" attempts={attempts} before={before} results={[true]} />);
+    const steps = view.container.querySelectorAll('.animate-climb').length;
+    view.unmount();
+    return steps;
+  };
+  expect(climbs([], log.slice(0, 1))).toBe(1);
+  expect(lessonState(log, 'two-sum').tier).not.toBe(lessonState(log.slice(0, 2), 'two-sum').tier);
+  expect(climbs(log.slice(0, 2), log)).toBe(0); // sent back to an easier stage
+  expect(climbs(log.slice(0, 1), log.slice(0, 1))).toBe(0);
 });

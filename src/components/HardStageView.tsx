@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { javascript } from '@codemirror/lang-javascript';
-import { oneDark } from '@codemirror/theme-one-dark';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { oneDarkTheme } from '@codemirror/theme-one-dark';
+import { tags } from '@lezer/highlight';
 import CodeMirror, { EditorView, keymap, Prec, type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { CheckIcon, ChevronDownIcon, PlayIcon, RotateCcwIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
-import { CodePanel, plainLines, renderMessage, StageLayout, type StageProps } from '@/components/stage';
+import { CodePanel, plainLines, renderMessage, StageLayout, SYN_CLASS, type StageProps } from '@/components/stage';
+import { StageProgress } from '@/components/StageProgress';
 import { Button } from '@/components/ui/button';
 import { LESSONS } from '@/data/lessons';
 import { codeLines } from '@/data/lessons/helpers';
@@ -23,7 +26,20 @@ const LOOP_TEXT = 'Kodemu tidak berhenti: ada perulangan yang berjalan terus. Pe
 const BASIC_SETUP = { autocompletion: false, completionKeymap: false, foldGutter: false, foldKeymap: false };
 /** Same dark panel as CodePanel; must outrank one-dark. */
 const PANEL_THEME = Prec.highest(
-  EditorView.theme({ '&, .cm-gutters': { backgroundColor: 'var(--color-zinc-950)' } }, { dark: true }),
+  EditorView.theme({ '&, .cm-gutters': { backgroundColor: 'var(--color-code)' }, '.cm-activeLineGutter': { backgroundColor: 'transparent' } }, { dark: true }),
+);
+/** The colours of CodePanel. */
+const SYNTAX = syntaxHighlighting(
+  HighlightStyle.define([
+    { tag: [tags.keyword, tags.operatorKeyword], class: SYN_CLASS.kw },
+    { tag: [tags.function(tags.variableName), tags.function(tags.definition(tags.variableName)), tags.function(tags.propertyName)], class: SYN_CLASS.fn },
+    { tag: [tags.string, tags.special(tags.string), tags.regexp], class: SYN_CLASS.str },
+    { tag: [tags.number, tags.bool, tags.null], class: SYN_CLASS.num },
+    { tag: tags.operator, class: SYN_CLASS.op },
+    { tag: tags.punctuation, class: SYN_CLASS.punc },
+    { tag: tags.comment, class: SYN_CLASS.cm },
+    { tag: [tags.variableName, tags.propertyName], class: SYN_CLASS.var },
+  ]),
 );
 
 const ApproachList = ({ approaches }: { approaches: ApproachRule[] }) => (
@@ -88,6 +104,8 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
   const [run, setRun] = useState<{ result: HardEvaluationResult; analysis: HardCodeAnalysis } | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<'passed' | 'stuck' | null>(null);
+  /** The stairs play once, for the run that passed. */
+  const [wave, setWave] = useState(false);
   /** The approach to leave out in "Coba cara lain", an extra round that is never recorded. */
   const [avoid, setAvoid] = useState<ApproachRule | null>(null);
   const [solvedBefore] = useState(
@@ -142,7 +160,9 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
       setHintsOpen(false);
       setConfirm(null);
       // Giving up already ended this visit; a later pass only updates the results.
-      if (result.allPassed && !reported.current) finish(true, loadDraft(draftId).help);
+      const first = result.allPassed && !reported.current;
+      setWave(first);
+      if (first) finish(true, loadDraft(draftId).help);
     } finally {
       running.current = false;
       setBusy(false);
@@ -158,6 +178,7 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
     EditorView.lineWrapping,
     EditorView.contentAttributes.of({ 'aria-label': 'Editor kode', 'aria-description': LEAVE_EDITOR }),
     PANEL_THEME,
+    SYNTAX,
   ]);
 
   useEffect(() => {
@@ -241,6 +262,7 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
         className="sticky top-0 z-10 -mb-14 min-h-11 shrink-0 self-end bg-card px-4 dark:bg-card"
         onClick={() => {
           setPanelOpen(false);
+          setWave(false);
           setConfirm(null);
           hintButton.current?.focus();
         }}
@@ -293,7 +315,8 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
 
       {result && (
         <div className="flex min-w-0 shrink-0 flex-col gap-3">
-          <p ref={summary} className="flex min-h-11 items-center font-medium">
+          <p ref={summary} className="flex min-h-11 items-center gap-3 font-medium">
+            {result.allPassed && outcome === 'passed' && !avoid && <StageProgress attempts={attempts} lessonId={lesson.id} climb={wave} className="h-9 w-18" />}
             {message}
           </p>
           {problem && (
@@ -418,6 +441,8 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button
+          // Once there is a next step, that is the one that stands out.
+          variant={outcome && !avoid ? 'outline' : 'default'}
           className="min-h-11 px-4"
           aria-disabled={busy}
           onPointerDown={(e) => {
@@ -474,11 +499,11 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
           ref={editor}
           value={code}
           onChange={change}
-          theme={oneDark}
+          theme={oneDarkTheme}
           extensions={extensions}
           basicSetup={BASIC_SETUP}
           height="100%"
-          className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border border-zinc-950 bg-zinc-950 text-sm scheme-dark dark:border-border pointer-coarse:text-base"
+          className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border border-code bg-code text-sm scheme-dark dark:border-border pointer-coarse:text-base"
         />
       }
       panel={panel || undefined}

@@ -34,7 +34,7 @@ vi.mock('@/components/PreHardStageView', () => ({ PreHardStageView: (p: StagePro
 // Shows the real finished-stage headline, so the test sees everything that names the score.
 vi.mock('@/components/ReadStageView', async () => {
   const { StageDone } = await vi.importActual<typeof import('@/components/GuidedStageView')>('@/components/GuidedStageView');
-  return { ReadStageView: (p: StageProps) => <Stage {...p} headline={<StageDone results={[true]} />} /> };
+  return { ReadStageView: (p: StageProps) => <Stage {...p} headline={<StageDone lessonId={p.lesson.id} attempts={p.attempts} before={p.before} results={[true]} />} /> };
 });
 vi.mock('@/components/TestStageView', () => ({ TestStageView: (p: StageProps) => <Stage {...p} /> }));
 vi.mock('@/components/ChangeStageView', () => ({ ChangeStageView: (p: StageProps) => <Stage {...p} /> }));
@@ -54,6 +54,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const attempt = (lessonId: string, tier: TierKey, at: number, patch: Partial<Attempt> = {}): Attempt => ({
   lessonId, tier, variant: 'main', kind: 'learn', passed: true, firstTry: 1, total: 1, help: false, at, ...patch,
 });
+/** Summary text of the open chapters. */
+const openChapters = () =>
+  [...screen.getByRole('navigation', { name: 'Daftar soal' }).querySelectorAll(':scope > details[open] > summary')].map((s) => s.textContent);
 const open = (hash: string) => {
   location.hash = hash;
   return render(<App />);
@@ -83,9 +86,10 @@ test('parseRoute accepts known addresses and sends everything else home', () => 
 test('a new learner gets "Mulai" to the first Easy stage', () => {
   open('#/');
   expect(screen.getByRole('link', { name: 'Mulai' }).getAttribute('href')).toBe('#/sum-to-n/easy');
-  expect(screen.getByText('0/20 dikuasai')).toBeTruthy();
   expect(screen.getByText('Input mana yang membuatnya salah?')).toBeTruthy();
-  expect(screen.queryByText('Kemampuanmu')).toBeNull();
+  expect(screen.queryByText('Benar di percobaan pertama')).toBeNull();
+  expect(screen.getByRole('link', { name: 'Masuk' }).getAttribute('href')).toBe('#/akun');
+  expect(openChapters()).toEqual([expect.stringContaining('Dasar Algoritma0 dari 8')]);
 });
 
 test('saved progress shows as status text and due reviews', () => {
@@ -113,7 +117,27 @@ test('saved progress shows as status text and due reviews', () => {
   expect(row('Pencarian Linear').textContent).toContain('Belum dimulai');
   expect(screen.getByRole('link', { name: 'Ulas sekarang' }).getAttribute('href')).toBe('#/sum-to-n/ulasan');
   expect(screen.getByText('Ulasan lain hari ini (1)')).toBeTruthy();
-  expect(screen.getByText('Kemampuanmu')).toBeTruthy();
+  expect(screen.getByText('Benar di percobaan pertama')).toBeTruthy();
+  // Finished lessons are folded away, still reachable.
+  expect(row('Akumulasi').closest('details')!.open).toBe(false);
+  expect(screen.getByText('2 soal selesai')).toBeTruthy();
+});
+
+test('the chapter in progress is the one that starts open', () => {
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('climbing-stairs', 'easy', 1)]));
+  open('#/');
+  expect(openChapters()).toEqual([expect.stringContaining('Pola Lanjutan LeetCode0 dari 6')]);
+});
+
+test('the open chapter is that of the lesson to go on with, and progress from elsewhere closes none', async () => {
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('two-sum', 'hard', Date.now())]));
+  open('#/');
+  expect(screen.getByRole('link', { name: 'Lanjut' }).getAttribute('href')).toBe('#/valid-anagram/easy');
+  expect(openChapters()).toEqual([expect.stringContaining('Pola Dasar LeetCode')]);
+
+  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('climbing-stairs', 'easy', Date.now())]));
+  await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: ATTEMPTS_KEY })));
+  expect(openChapters()).toEqual([expect.stringContaining('Pola Dasar LeetCode'), expect.stringContaining('Pola Lanjutan LeetCode')]);
 });
 
 test('a finished stage stays on screen, is saved and offers the next tier', async () => {
@@ -185,14 +209,14 @@ test('the worked example opens in front of the ladder stage it is meant for', as
   expect(await screen.findByText('contoh jadi')).toBeTruthy();
 });
 
-test('"Kemampuanmu" averages the share of first-try answers per skill', () => {
+test('the skill row averages the share of first-try answers per skill', () => {
   localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([
     attempt('fizzbuzz', 'read', 1, { firstTry: 1, total: 4 }),
     attempt('sum-to-n', 'easy', 2, { firstTry: 1, total: 2 }),
     attempt('sum-to-n', 'medium', 3, { firstTry: 4, total: 4 }),
   ]));
   open('#/');
-  const rows = [...screen.getByRole('region', { name: 'Kemampuanmu' }).querySelectorAll('li')].map((li) => li.textContent);
+  const rows = [...screen.getByRole('region', { name: 'Benar di percobaan pertama' }).querySelectorAll('li')].map((li) => li.textContent);
   expect(rows).toEqual(['Baca25%', 'Tulis75%', 'UjiBelum', 'UbahBelum']);
 });
 

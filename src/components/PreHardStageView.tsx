@@ -11,7 +11,7 @@ import { pickVariant } from '@/engine/shapes';
 import { cn } from '@/lib/utils';
 import { TIER_CONFIG } from '@/types/curriculum';
 
-export function PreHardStageView({ lesson, attempts, onFinish, next }: StageProps) {
+export function PreHardStageView({ lesson, attempts, before, onFinish, next }: StageProps) {
   const stage = lesson.tiers.prehard;
   const [{ played, autoPunctuation, justUnlocked, requiredBranch }] = useState(() => {
     const played = timesPlayed(attempts, lesson.id, 'prehard');
@@ -107,6 +107,9 @@ export function PreHardStageView({ lesson, attempts, onFinish, next }: StageProp
           </>
         ) : (
           <StageDone
+            lessonId={lesson.id}
+            attempts={attempts}
+            before={before}
             results={state.history.filter((h) => !h.auto).map((h) => !state.missed.includes(h.stepId))}
             frames={stage.traceByBranch[requiredBranch]}
           />

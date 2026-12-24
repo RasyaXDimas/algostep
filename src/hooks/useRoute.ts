@@ -5,6 +5,11 @@ import type { TierKey } from '@/types/curriculum';
 export type Route =
   | { screen: 'home' }
   | {
+      screen: 'account';
+      /** Opened through a one-time link. */
+      invite?: { username: string; token: string };
+    }
+  | {
       screen: 'lesson';
       lessonId: string;
       /** 'ulasan' = review link; the lesson screen swaps it for the right Hard problem. */
@@ -13,7 +18,14 @@ export type Route =
       problemId: string;
     };
 
+export const ACCOUNT_HREF = '#/akun';
+/** The part after # never reaches a server or its log. */
+export const inviteHref = (username: string, token: string) => `#/undangan/${username}/${token}`;
+
 export function parseRoute(hash: string): Route {
+  if (hash === ACCOUNT_HREF) return { screen: 'account' };
+  const link = /^#\/undangan\/([\w.-]+)\/(\w+)$/.exec(hash);
+  if (link) return { screen: 'account', invite: { username: link[1], token: link[2] } };
   const [root, lessonId, tier, problemId, ...rest] = hash.split('/');
   const known =
     root === '#' &&

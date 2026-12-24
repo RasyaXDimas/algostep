@@ -1,30 +1,49 @@
 import { useState, type ReactNode } from 'react';
 import { ContextualDeck, type Feedback } from '@/components/ContextualDeck';
 import { CodePanel, focusOnMount, stageExamples, StageLayout, SYN_CLASS, type StageProps } from '@/components/stage';
+import { StageProgress } from '@/components/StageProgress';
 import { TraceQuiz } from '@/components/TraceQuiz';
 import { buildOptions, createGuidedState, guidedScore, isRevealed, submitGuidedChoice } from '@/engine/guidedEngine';
-import { timesPlayed } from '@/engine/learner';
+import { lessonState, timesPlayed, type Attempt } from '@/engine/learner';
 import { pickVariant, versions } from '@/engine/shapes';
 import { cn } from '@/lib/utils';
-import { guidedVariants, TIER_CONFIG, type GuidedTierKey, type TraceFrame } from '@/types/curriculum';
+import { guidedVariants, TIER_CONFIG, TIER_ORDER, type GuidedTierKey, type TraceFrame } from '@/types/curriculum';
 
-/** Panel of a finished slot-fill or Pre-Hard stage. `results`: per question, right on the first try. */
-export function StageDone({ results, frames }: { results: boolean[]; frames?: TraceFrame[] }): ReactNode {
+interface StageDoneProps {
+  lessonId: string;
+  /** Log including the stage that just ended. */
+  attempts: Attempt[];
+  before: Attempt[];
+  /** Per question: right on the first try. */
+  results: boolean[];
+  frames?: TraceFrame[];
+}
+
+/** Panel of a finished stage: the score, and the stairs with the step up if there was one. */
+export function StageDone({ lessonId, attempts, before, results, frames }: StageDoneProps): ReactNode {
   const firstTry = results.filter(Boolean).length;
+  const now = lessonState(attempts, lessonId);
+  const open = now.reviewDue === null ? now.tier : undefined;
+  const rose = open !== undefined && TIER_ORDER.indexOf(open) > TIER_ORDER.indexOf(lessonState(before, lessonId).tier);
   return (
     <>
-      <h2 ref={focusOnMount} tabIndex={-1} className="shrink-0 rounded font-medium">
-        {firstTry === results.length
-          ? 'Semua benar di percobaan pertama'
-          : `${firstTry} dari ${results.length} benar di percobaan pertama`}
-      </h2>
-      {results.length <= 12 && (
-        <div aria-hidden className="flex shrink-0 gap-1.5">
-          {results.map((right, i) => (
-            <span key={i} className={cn('size-2 rounded-full border', right ? 'border-green-600 bg-green-600' : 'border-muted-foreground')} />
-          ))}
+      <div className="flex shrink-0 items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          <h2 ref={focusOnMount} tabIndex={-1} className="rounded leading-snug font-semibold">
+            {firstTry === results.length
+              ? 'Semua benar di percobaan pertama'
+              : `${firstTry} dari ${results.length} benar di percobaan pertama`}
+          </h2>
+          {results.length <= 12 && (
+            <div aria-hidden className="flex gap-1.5">
+              {results.map((right, i) => (
+                <span key={i} className={cn('size-2 rounded-full border', right ? 'border-green-600 bg-green-600' : 'border-muted-foreground')} />
+              ))}
+            </div>
+          )}
         </div>
-      )}
+        <StageProgress attempts={attempts} lessonId={lessonId} open={open} climb={rose} className="h-12 w-24" />
+      </div>
       {frames && (
         <>
           <h3 className="shrink-0 border-t pt-3 text-sm font-medium">Latihan tambahan: ikuti jalannya kode</h3>
@@ -37,9 +56,9 @@ export function StageDone({ results, frames }: { results: boolean[]; frames?: Tr
 
 const SLOT = 'mx-0.5 inline-flex h-6 shrink-0 items-center justify-center rounded border align-middle';
 // Every empty slot has the same width, so its size never hints at the answer.
-const EMPTY_SLOT = cn(SLOT, 'w-14 text-xs');
+const EMPTY_SLOT = cn(SLOT, 'w-14');
 
-export function GuidedStageView({ lesson, tier, attempts, onFinish, next }: StageProps & { tier: GuidedTierKey }) {
+export function GuidedStageView({ lesson, tier, attempts, before, onFinish, next }: StageProps & { tier: GuidedTierKey }) {
   const [{ played, variant, stage }] = useState(() => {
     const variant = pickVariant(lesson, tier, attempts);
     const stage = guidedVariants(lesson, tier)[versions(lesson, tier).findIndex((v) => v.variant === variant)];
@@ -77,7 +96,7 @@ export function GuidedStageView({ lesson, tier, attempts, onFinish, next }: Stag
         </span>
       );
     }
-    return <span className={cn(EMPTY_SLOT, 'border-dashed border-zinc-600 text-zinc-400')}>#{index + 1}</span>;
+    return <span role="img" aria-label={`Slot ${index + 1}, kosong`} className={cn(EMPTY_SLOT, 'border-dashed border-zinc-500')} />;
   };
 
   const lines = stage.lines.map((parts) =>
@@ -109,6 +128,9 @@ export function GuidedStageView({ lesson, tier, attempts, onFinish, next }: Stag
           />
         ) : (
           <StageDone
+            lessonId={lesson.id}
+            attempts={attempts}
+            before={before}
             results={stage.blanks.map((_, i) => !state.missed.includes(i))}
             // Lessons with practice have just walked through this code in "Baca".
             frames={tier === 'easy' && lesson.practice ? undefined : stage.trace}

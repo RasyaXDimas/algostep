@@ -36,5 +36,7 @@ PLAN.md
 .superpowers/
 
 # Rahasia
+*.db
+*.db-*
 .env
 .env.*

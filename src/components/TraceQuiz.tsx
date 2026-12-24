@@ -105,7 +105,7 @@ export function TraceQuiz({ frames, onFrame, onDone }: TraceQuizProps) {
               <Button
                 key={`${open.frame} ${option}`}
                 variant="outline"
-                className="h-auto min-h-12 min-w-0 font-mono whitespace-normal wrap-anywhere"
+                className="h-auto min-h-12 min-w-0 border-b-4 font-mono whitespace-normal wrap-anywhere active:border-b-2"
                 onClick={() => {
                   const given = { ...answers, [open.frame]: option };
                   setAnswers(given);
