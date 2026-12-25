@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRightIcon, ImageIcon } from 'lucide-react';
+import { ArrowRightIcon, CircleQuestionMarkIcon } from 'lucide-react';
 import { renderMessage } from '@/components/stage';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -183,7 +183,7 @@ export function IntroButton({ lesson }: { lesson: AlgorithmLesson }) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" className="min-h-11 shrink-0 px-2 lg:-mt-2.5">
-          <ImageIcon aria-hidden /> Gambar<span className="sr-only"> penjelasan soal</span>
+          <CircleQuestionMarkIcon aria-hidden /> Maksud soal
         </Button>
       </SheetTrigger>
       <SheetContent
