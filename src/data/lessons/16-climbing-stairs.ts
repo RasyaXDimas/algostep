@@ -417,6 +417,103 @@ const lesson: AlgorithmLesson = {
       trace: tableTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [6],
+      predict: { answer: 13, wrong: [8, 21] },
+      purpose: slot('`sekarang` dipakai untuk menyimpan apa?', 'Banyaknya cara ke anak tangga terbaru yang sudah dihitung', {
+        'Banyaknya cara ke anak tangga di belakangnya': 'Itu isi `sebelum`, selalu satu anak tangga di belakang `sekarang`.',
+        'Nomor anak tangga yang sedang dihitung': 'Nomor anak tangga ada di `i`.',
+      }),
+      frameLines: [[2, 3], [4, 5, 6, 7], [4, 5, 6, 7], [4, 5, 6, 7], [4, 5, 6, 7], [4, 5, 6, 7, 9]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 1,
+        option: 'if (n >= 2)',
+        inputs: [
+          { args: [2], got: 2, expected: 2 },
+          { args: [5], got: 2, expected: 8 },
+          { args: [1], got: 1, expected: 1 },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 2,
+        option: 'const baru = sekarang + 1',
+        inputs: [
+          { args: [3], got: 3, expected: 3 },
+          { args: [4], got: 4, expected: 5 },
+          { args: [2], got: 2, expected: 2 },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Lompatan naik `2` anak tangga sekarang punya dua gaya, lompat biasa dan lompat berputar, yang dihitung sebagai cara berbeda. Naik `1` tetap satu gaya. Contoh: untuk `2` anak tangga ada `3` cara.',
+        tests: [
+          { args: [2], expected: 3 },
+          { args: [1], expected: 1 },
+          { args: [3], expected: 5 },
+          { args: [4], expected: 11 },
+          { args: [5], expected: 21 },
+        ],
+        edits: [
+          {
+            line: 5,
+            answer: 'const baru = sebelum * 2 + sekarang;',
+            wrongHints: {
+              'const baru = sebelum + sekarang * 2;': 'Yang jadi dua kali malah cara yang diakhiri langkah `1`: `n = 3` jadi `7`.',
+              'const baru = (sebelum + sekarang) * 2;': 'Langkah `1` ikut dihitung dua kali: `n = 2` jadi `4`.',
+            },
+          },
+        ],
+        lineHints: {
+          3: '`1` anak tangga tetap hanya punya satu cara: satu langkah biasa.',
+          4: 'Anak tangga yang dihitung tetap dari `2` sampai `n`.',
+        },
+        alsoOk: {
+          2: 'Bisa juga di sini, tapi ini saja belum cukup: `sebelum` di tiap putaran juga harus diisi dua kali lipat.',
+          6: 'Bisa juga di sini, tapi ini saja belum cukup: nilai awal `sebelum` juga harus dua kali lipat.',
+          7: 'Bisa juga di sini, tapi `sebelum` sudah berisi angka yang lebih baru, jadi hitungannya lebih berbelit.',
+        },
+        missed: 'Coba `2` dan `3` anak tangga. Apakah hasilnya sudah `3` dan `5`?',
+        why: 'Cara yang diakhiri lompatan `2` datang dari `sebelum`. Ada dua gaya, jadi angka itu dihitung dua kali.',
+      },
+      {
+        request: 'Anak tangga ke-`4` rusak: tidak boleh diinjak, tapi boleh dilompati. Kalau tujuannya anak tangga ke-`4`, hasilnya `0`. Contoh: untuk `5` anak tangga ada `3` cara.',
+        tests: [
+          { args: [5], expected: 3 },
+          { args: [3], expected: 3 },
+          { args: [4], expected: 0 },
+          { args: [6], expected: 3 },
+          { args: [7], expected: 6 },
+          { args: [8], expected: 9 },
+        ],
+        edits: [
+          {
+            line: 7,
+            answer: 'sekarang = i === 4 ? 0 : baru;',
+            wrongHints: {
+              'sekarang = n === 4 ? 0 : baru;': '`n` itu tujuan, bukan anak tangga yang sedang dihitung: `n = 5` tetap `8`.',
+              'if (i !== 4) sekarang = baru;': 'Angka anak tangga ke-`3` terbawa ke anak tangga ke-`4`: hasilnya `3`, bukan `0`.',
+            },
+          },
+        ],
+        lineHints: {
+          4: 'Semua anak tangga tetap dihitung berurutan. Melewati putaran ke-`4` tidak membuat caranya jadi `0`.',
+          6: '`sebelum` tetap mengambil angka lama. Yang harus jadi `0` adalah angka milik anak tangga ke-`4`.',
+          9: 'Mengubah hasil akhir saja hanya membereskan `n = 4`. Untuk `n = 5`, anak tangga ke-`4` masih ikut dipakai.',
+        },
+        alsoOk: {
+          5: 'Bisa juga di sini, tapi syaratnya harus memakai `i`: kalau `baru` jadi `0`, `sekarang` ikut `0`.',
+        },
+        missed: 'Coba `4` dan `5` anak tangga. Apakah anak tangga ke-`4` sudah benar-benar tidak diinjak?',
+        why: 'Banyaknya cara untuk menginjak anak tangga ke-`4` adalah `0`. Angka `0` itu lalu ikut dipakai anak tangga berikutnya.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'fibonacci',

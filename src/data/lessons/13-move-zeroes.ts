@@ -468,6 +468,111 @@ const lesson: AlgorithmLesson = {
       trace: buildTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [[0, 4, 0, 7, 2]],
+      predict: {
+        answer: [4, 7, 2, 0, 0],
+        wrong: [[4, 7, 2, 7, 2], [0, 0, 4, 7, 2]],
+      },
+      purpose: slot('`tulis` dipakai untuk menyimpan apa?', 'Indeks tempat angka bukan nol berikutnya ditaruh', {
+        'Indeks angka yang sedang dibaca': 'Angka yang sedang dibaca ditunjuk oleh `i`.',
+        'Banyaknya nol yang sudah dilewati': '`tulis` naik saat angkanya bukan nol, bukan saat ketemu nol.',
+      }),
+      frameLines: [[2], [3, 4], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [9, 10, 12]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 1,
+        option: 'if (arr[i] > 0)',
+        inputs: [
+          { args: [[0, 5, 0, 3]], got: [5, 3, 0, 0], expected: [5, 3, 0, 0] },
+          { args: [[5, 0, -3, 0]], got: [5, 0, 0, 0], expected: [5, -3, 0, 0] },
+          { args: [[0, 0, 1]], got: [1, 0, 0], expected: [1, 0, 0] },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 2,
+        option: 'arr[i] = arr[tulis]',
+        inputs: [
+          { args: [[3, 5, 0, 0]], got: [3, 5, 0, 0], expected: [3, 5, 0, 0] },
+          { args: [[3, 0, 5, 0]], got: [3, 0, 0, 0], expected: [3, 5, 0, 0] },
+          { args: [[4, 7, 1]], got: [4, 7, 1], expected: [4, 7, 1] },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Yang diminta sekarang banyaknya angka nol di dalam array, bukan array-nya. Contoh: `[0, 4, 0, 7, 2]` → `2`.',
+        tests: [
+          { args: [[0, 4, 0, 7, 2]], expected: 2 },
+          { args: [[5, 0, 0]], expected: 2 },
+          { args: [[8, 6]], expected: 0 },
+          { args: [[0, 0, 0]], expected: 3 },
+        ],
+        edits: [
+          {
+            line: 12,
+            answer: 'return arr.length - tulis;',
+            wrongHints: {
+              'return tulis;': '`tulis` menghitung angka yang bukan nol, bukan nolnya.',
+              'return arr[tulis];': 'Itu isi di posisi `tulis`, bukan banyaknya nol.',
+            },
+          },
+        ],
+        lineHints: {
+          2: '`tulis` tetap mulai dari `0`, supaya hitungannya pas.',
+          6: '`tulis` tetap maju satu untuk tiap angka yang dipindahkan.',
+          9: 'Perulangan ini boleh tetap ada. Yang berubah: apa yang diserahkan di akhir.',
+        },
+        alsoOk: {
+          4: 'Bisa juga di sini, tapi syaratnya dibalik supaya `tulis` menghitung nol, dan `return` ikut diganti.',
+        },
+        missed: 'Coba `[5, 0, 0]`. Apakah yang keluar sudah `2`?',
+        why: '`tulis` berhenti di banyaknya angka bukan nol. Panjang array dikurangi `tulis` adalah banyaknya nol.',
+      },
+      {
+        request: 'Yang digeser ke belakang sekarang angka `9`, bukan `0`. Angka `0` jadi angka biasa. Contoh: `[9, 0, 4]` → `[0, 4, 9]`.',
+        tests: [
+          { args: [[9, 4, 0, 9, 2]], expected: [4, 0, 2, 9, 9] },
+          { args: [[5, 9, 0]], expected: [5, 0, 9] },
+          { args: [[0, 0, 3]], expected: [0, 0, 3] },
+          { args: [[9, 9]], expected: [9, 9] },
+          { args: [[12, 9, 3]], expected: [12, 3, 9] },
+        ],
+        edits: [
+          {
+            line: 4,
+            answer: 'if (arr[i] !== 9) {',
+            wrongHints: {
+              'if (arr[i] === 9) {': 'Terbalik: malah angka `9` yang dikumpulkan di depan.',
+              "if (arr[i] !== '9') {": 'Angka tidak pernah sama persis dengan teks, jadi `9` ikut dipilih.',
+            },
+          },
+          {
+            line: 10,
+            answer: 'arr[i] = 9;',
+            wrongHints: {
+              'arr[9] = 0;': 'Yang diisi `0` di indeks `9`, bukan `9` di indeks `i`.',
+              'arr[i] += 9;': 'Nilai lama ikut dijumlahkan dengan `9`.',
+            },
+          },
+        ],
+        lineHints: {
+          2: '`tulis` tetap mulai dari indeks `0`.',
+          5: 'Cara memindahkan angka ke depan tetap sama.',
+          9: 'Sisa posisinya tetap mulai dari `tulis`.',
+        },
+        alsoOk: {
+          12: 'Bisa juga di sini, pakai `fill`, tapi isian nol sebelumnya jadi kerja sia-sia.',
+        },
+        missed: 'Coba `[9, 4, 0, 9, 2]`. Apakah kedua `9` ada di belakang, dan `0` tidak hilang?',
+        why: 'Angka yang digeser muncul di dua tempat: syarat yang memilih angka, dan isian di belakang.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'remove-element',
