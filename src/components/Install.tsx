@@ -20,7 +20,7 @@ function timeLeft(seconds: number | null): string {
 
 /** Offers a language, then shows how far it is. Gone once the language is ready. */
 export function InstallCard({ lang }: { lang: Extra }) {
-  const { state, done, left } = useInstall(lang);
+  const { state, done, left, lost } = useInstall(lang);
   const name = LANGS[lang];
   const busy = state === 'busy';
   const percent = Math.floor(done * 100);
@@ -34,8 +34,8 @@ export function InstallCard({ lang }: { lang: Extra }) {
           <div role="progressbar" aria-labelledby="pasang" aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-muted">
             <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
           </div>
-          <p className="text-sm font-medium tabular-nums">{done === 1 ? `Menyalakan ${name}…` : `${percent}% · ${timeLeft(left)}`}</p>
-          <p className="text-sm leading-relaxed text-muted-foreground">Biarkan AlgoStep terbuka. Sambil menunggu, kamu bisa latihan JavaScript.</p>
+          <p className="text-sm font-medium tabular-nums">{done === 1 ? `Menyalakan ${name}…` : `${percent}% · ${lost ? 'koneksi terputus, menyambung lagi…' : timeLeft(left)}`}</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">Biarkan AlgoStep terbuka. Kalau koneksi putus atau layar mati, unduhan dilanjutkan sendiri.</p>
         </>
       ) : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm leading-relaxed">
@@ -47,13 +47,15 @@ export function InstallCard({ lang }: { lang: Extra }) {
       )}
       {state === 'failed' && (
         <p role="alert" className="text-sm leading-relaxed text-destructive">
-          {name} gagal dipasang. Periksa koneksi internetmu, lalu coba lagi.
+          {done === 1
+            ? `${name} sudah terunduh, tetapi tidak mau menyala di perangkat ini.`
+            : `${name} belum selesai diunduh: berhenti di ${percent}%. Periksa koneksi internetmu, lalu lanjutkan.`}
         </p>
       )}
       {/* Stays in place while busy, so the keyboard focus does too. */}
       <Button aria-disabled={busy} onClick={() => void install(lang)} className={cn('min-h-12 text-base', busy && 'opacity-50')}>
         <DownloadIcon aria-hidden />
-        {busy ? 'Sedang dipasang' : state === 'failed' ? 'Coba lagi' : `Pasang ${name}`}
+        {busy ? 'Sedang dipasang' : state === 'failed' ? (done === 1 ? 'Coba lagi' : 'Lanjutkan') : `Pasang ${name}`}
       </Button>
       {!busy && <p className="text-center text-xs text-muted-foreground">{lessonsIn(lang).length} soal terbuka setelah terpasang.</p>}
     </section>

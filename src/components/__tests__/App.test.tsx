@@ -285,29 +285,70 @@ test('each language has its own lessons and progress', async () => {
 describe('installing a language', () => {
   /** The pictures come first, unless an earlier test has shown them. */
   const LESSON = /^(Lewati|selesaikan)$/;
-  /** Stands in for the files: each comes in two halves, the second when `finish` is called. */
-  const download = () => {
-    const rest: (() => void)[] = [];
-    const urls: string[] = [];
-    vi.stubGlobal('fetch', async (url: string) => {
-      const file = Object.values(FILES).flat().find((f) => f.url === url);
+  const LARGE = new Uint8Array(2300 * 1024);
+  let PACKED: Uint8Array<ArrayBuffer>;
+  beforeAll(async () => {
+    for (let at = 0; at < LARGE.length; at += 65536) crypto.getRandomValues(LARGE.subarray(at, at + 65536)); // noise hardly gets smaller
+    PACKED = new Uint8Array(await new Response(new Response(LARGE).body!.pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  });
+  /** Stands in for the server and the storage of the browser. `line` says what the connection does after some bytes. */
+  const connect = (line: { bytes: number; then: 'breaks' | 'falls silent' | 'waits' } = { bytes: Infinity, then: 'breaks' }) => {
+    const asked: string[] = [];
+    const kept = new Map<string, Response>();
+    let finish = () => {};
+    const waiting = new Promise<void>((resolve) => (finish = resolve));
+    vi.stubGlobal('caches', { match: async (url: string) => kept.get(url), open: async () => ({ put: async (url: string, file: Response) => void kept.set(url, file) }) });
+    vi.stubGlobal('fetch', async (address: string, init?: RequestInit) => {
+      const file = Object.values(FILES).flat().find((f) => f.url === address.replace('.packed', ''));
       if (!file) throw new Error('offline'); // the accounts service
-      urls.push(url);
-      const half = new Uint8Array(file.full * 512);
-      let part = 0;
-      return {
-        ok: true,
-        body: { getReader: () => ({ read: async () => {
-          if (part === 1) await new Promise<void>((resolve) => rest.push(resolve));
-          return part++ < 2 ? { done: false, value: half } : { done: true };
-        } }) },
-      };
+      const from = Number(/\d+/.exec(new Headers(init?.headers).get('range') ?? '0')![0]);
+      asked.push(`${address.split('/').at(-1)} ${from / 1024}`);
+      const body = file.packed ? PACKED : new Uint8Array(file.full * 1024);
+      if (from >= body.length) return new Response(null, { status: 416 });
+      const whole = from + line.bytes > body.length;
+      const stream = new ReadableStream({
+        start(answer) {
+          init?.signal?.addEventListener('abort', () => answer.error(new Error('aborted')));
+          if (line.bytes) answer.enqueue(body.slice(from, from + line.bytes));
+          if (whole) answer.close();
+        },
+        // The first piece has been read.
+        async pull(answer) {
+          if (line.then === 'breaks') return answer.error(new Error('connection lost'));
+          await waiting;
+          answer.enqueue(body.slice(from + line.bytes));
+          answer.close();
+        },
+      });
+      return new Response(stream, file.packed ? { status: 206, headers: { 'content-range': `bytes ${from}-${body.length - 1}/${body.length}` } } : {});
     });
-    return { urls, finish: () => act(async () => rest.forEach((resolve) => resolve())) };
+    return { asked, kept, line, finish };
   };
+  const realTimeout = setTimeout;
+  /** Lets the pauses and time limits pass, and the unpacking in between, until something is there. */
+  const until = async (there: () => unknown) => {
+    for (let i = 0; i < 300 && !there(); i++)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+        await new Promise((resolve) => realTimeout(resolve));
+      });
+    expect(there()).toBeTruthy();
+  };
+  /** The module remembers what an earlier test has installed, so each test takes a new one. */
+  const fresh = async (lang: 'py' | 'ts' = 'py') => {
+    vi.resetModules();
+    const { InstallCard } = await import('@/components/Install');
+    render(<InstallCard lang={lang} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Pasang/ }));
+  };
+  const alert = () => screen.queryByRole('alert')?.textContent;
+  const installed = () => localStorage.getItem('algostep_installed_py');
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+  afterEach(() => void vi.useRealTimers());
 
   test('lessons are locked until it is there, and then open by themselves', async () => {
-    const { urls, finish } = download();
+    vi.useRealTimers();
+    const { asked, finish } = connect({ bytes: 1024 * 1024, then: 'waits' });
     open('#/');
     expect(screen.queryByRole('img', { name: 'Terkunci' })).toBeNull(); // JavaScript needs nothing
     fireEvent.click(screen.getByRole('button', { name: /^Python/ }));
@@ -322,32 +363,62 @@ describe('installing a language', () => {
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pasang Python' })));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sedang dipasang' }))); // a second tap changes nothing
-    expect(urls).toHaveLength(FILES.py.length);
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
-    expect(localStorage.getItem('algostep_installed_py')).toBeNull();
+    await vi.waitFor(() => expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('18'));
+    expect(asked).toEqual(['pyodide.asm.wasm.packed 0']);
+    expect(installed()).toBeNull();
 
-    await finish();
+    finish();
     expect(await screen.findByRole('button', { name: LESSON })).toBeTruthy();
-    expect(localStorage.getItem('algostep_installed_py')).toBeTruthy();
+    expect(installed()).toBeTruthy();
   });
 
-  test('one file that fails ends the install, also when another still sends something', async () => {
-    const [first] = FILES.py;
-    let send = () => {};
-    const read = () => new Promise((resolve) => (send = () => resolve({ done: false, value: new Uint8Array(first.full * 512) })));
-    vi.stubGlobal('fetch', async (url: string) =>
-      url === first.url ? { ok: true, body: { getReader: () => ({ read }) } } : { ok: false, status: 404 });
-    vi.resetModules(); // the test above has installed Python
-    const { install, useInstall } = await import('@/hooks/useInstall');
-    const State = () => <output>{useInstall('py').state}</output>;
-    render(<State />);
-    await act(() => install('py'));
-    await act(async () => send());
-    expect(screen.getByRole('status').textContent).toBe('failed');
+  test('a connection that breaks again and again still brings a large file, piece by piece', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { asked, kept } = connect({ bytes: 1100 * 1024, then: 'breaks' });
+    await fresh();
+    await until(() => screen.queryByText(/koneksi terputus, menyambung lagi/));
+    await until(installed);
+    expect(asked.slice(0, 3)).toEqual(['pyodide.asm.wasm.packed 0', 'pyodide.asm.wasm.packed 1100', 'pyodide.asm.wasm.packed 2200']);
+    const wasm = kept.get(FILES.py[0].url)!;
+    expect(wasm.headers.get('content-type')).toBe('application/wasm');
+    expect(new Uint8Array(await wasm.arrayBuffer()).every((byte, i) => byte === LARGE[i])).toBe(true);
+  });
+
+  test('a connection that breaks right after the last byte has brought the file', async () => {
+    const { asked } = connect({ bytes: PACKED.length, then: 'breaks' });
+    await fresh();
+    await until(installed);
+    expect(asked.slice(0, 2)).toEqual(['pyodide.asm.wasm.packed 0', 'python_stdlib.data.packed 0']);
+  });
+
+  test.each([
+    ['has no', undefined],
+    ['refuses', { match: () => Promise.reject(new Error('denied')), open: () => Promise.reject(new Error('denied')) }],
+  ])('a browser that %s storage can install too', async (_, storage) => {
+    connect();
+    vi.stubGlobal('caches', storage);
+    await fresh();
+    await until(installed);
+  });
+
+  test('a silent connection is replaced, and a dead one can be continued later', async () => {
+    const { asked, line } = connect({ bytes: 1024 * 1024, then: 'falls silent' });
+    await fresh();
+    await until(() => asked.length === 2);
+    expect(asked[1]).toBe('pyodide.asm.wasm.packed 1024');
+    line.bytes = 0;
+    await until(alert);
+    expect(alert()).toContain('berhenti di 36%');
+    expect(installed()).toBeNull();
+
+    asked.length = 0;
+    line.bytes = Infinity;
+    fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
+    await until(installed);
+    expect(asked[0]).toBe('pyodide.asm.wasm.packed 2048');
   });
 
   test.each(['does not answer', 'breaks'])('a language that came in but %s when started stays locked', async (how) => {
-    vi.useFakeTimers();
     const closed = vi.fn();
     vi.stubGlobal('Worker', class {
       onerror = () => {};
@@ -356,33 +427,27 @@ describe('installing a language', () => {
         if (how === 'breaks') queueMicrotask(() => this.onerror());
       }
     });
-    const { finish } = download();
-    vi.resetModules();
-    const { install, useInstall } = await import('@/hooks/useInstall');
-    const State = () => <output>{useInstall('py').state}</output>;
-    render(<State />);
-    act(() => void install('py'));
-    await finish();
-    await finish();
-    await act(() => vi.advanceTimersByTimeAsync(180_000));
-    vi.useRealTimers();
-    expect(screen.getByRole('status').textContent).toBe('failed');
+    connect();
+    await fresh();
+    await until(alert);
+    expect(alert()).toContain('tidak mau menyala');
     expect(closed).toHaveBeenCalled();
-    expect(localStorage.getItem('algostep_installed_py')).toBeNull();
+    expect(installed()).toBeNull();
   });
 
-  test('a download that breaks off keeps the lock and can be repeated', async () => {
+  test('without a connection it says so, and TypeScript opens once it is back', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
     open('#/ts/valid-parentheses/medium');
-    await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Pasang TypeScript' })));
-    expect(screen.getByRole('alert').textContent).toContain('gagal dipasang');
+    await until(() => screen.queryByRole('button', { name: 'Pasang TypeScript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pasang TypeScript' }));
+    await until(alert);
+    expect(alert()).toContain('berhenti di 0%');
     expect(screen.queryByRole('button', { name: LESSON })).toBeNull();
 
-    const { finish } = download();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' })));
-    expect(screen.queryByRole('alert')).toBeNull();
-    await finish();
-    expect(await screen.findByRole('button', { name: LESSON })).toBeTruthy();
+    connect();
+    fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
+    await until(() => screen.queryByRole('button', { name: LESSON }));
+    expect(alert()).toBeUndefined();
   });
 });
 

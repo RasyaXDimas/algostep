@@ -1,5 +1,6 @@
 import { createReadStream, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -16,6 +17,8 @@ const PYODIDE_FILES: Record<string, string> = {
   'pyodide-lock.json': 'pyodide-lock.json',
   'python_stdlib.data': 'python_stdlib.zip',
 };
+/** The large ones also come packed, so a broken download can go on where it stopped, see useInstall.ts. Not .gz: download managers again. */
+const PACKED = ['pyodide.asm.wasm', 'python_stdlib.data'];
 const TYPES: Record<string, string> = { mjs: 'text/javascript', js: 'text/javascript', wasm: 'application/wasm', json: 'application/json' };
 
 /** Serves Python from our own address, untouched by the bundler. */
@@ -23,8 +26,10 @@ const pythonFiles = (): Plugin => ({
   name: 'python-files',
   configureServer(server) {
     server.middlewares.use(PYODIDE, (req, res, next) => {
-      const name = req.url?.split('?')[0].slice(1) ?? '';
+      const asked = req.url?.split('?')[0].slice(1) ?? '';
+      const name = asked.replace(/\.packed$/, '');
       if (!Object.hasOwn(PYODIDE_FILES, name)) return next();
+      if (name !== asked) return void res.end(gzipSync(readFileSync(pyodide + PYODIDE_FILES[name])));
       res.setHeader('content-type', TYPES[name.split('.').at(-1)!] ?? 'application/octet-stream');
       createReadStream(pyodide + PYODIDE_FILES[name]).pipe(res);
     });
@@ -32,6 +37,8 @@ const pythonFiles = (): Plugin => ({
   generateBundle() {
     for (const [name, file] of Object.entries(PYODIDE_FILES))
       this.emitFile({ type: 'asset', fileName: PYODIDE.slice(1) + name, source: readFileSync(pyodide + file) });
+    for (const name of PACKED)
+      this.emitFile({ type: 'asset', fileName: `${PYODIDE.slice(1)}${name}.packed`, source: gzipSync(readFileSync(pyodide + PYODIDE_FILES[name]), { level: 9 }) });
   },
 });
 
