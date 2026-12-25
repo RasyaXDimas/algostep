@@ -634,6 +634,85 @@ const lesson: AlgorithmLesson = {
       trace: fromOneTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [arr],
+      predict: { answer: -1, wrong: [-2, -9] },
+      purpose: slot('`max` dipakai untuk menyimpan apa?', 'Angka terbesar yang sudah ditemukan', {
+        'Angka yang sedang diperiksa': 'Angka yang sedang diperiksa ada di `x`.',
+        'Posisi angka terbesar': '`max = x` menyimpan angkanya, bukan posisinya.',
+      }),
+      frameLines: [[2], [3, 4], [3, 4, 5], [3, 4], [3, 4, 5], [8]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 0,
+        option: 'let max = 0',
+        inputs: [
+          { args: [[-4, 2]], got: 2, expected: 2 },
+          { args: [[-4, -2]], got: 0, expected: -2 },
+          { args: [[0, -3]], got: 0, expected: 0 },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 3,
+        option: 'max += x',
+        inputs: [
+          { args: [[8, 3]], got: 8, expected: 8 },
+          { args: [[0, 4]], got: 4, expected: 4 },
+          { args: [[3, 8]], got: 11, expected: 8 },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Sekarang cari nilai yang paling kecil, bukan yang paling besar.',
+        tests: [
+          { args: [[3, 9, 2, 7]], expected: 2 },
+          { args: [[-5, -2, -9, -1]], expected: -9 },
+          { args: [[4, 6, 8]], expected: 4 },
+          { args: [[5, 1]], expected: 1 },
+        ],
+        edits: [
+          {
+            line: 4,
+            answer: 'if (x < max) {',
+            wrongHints: {
+              'if (max < x) {': 'Artinya sama dengan `x > max`: yang disimpan tetap yang paling besar.',
+              'if (x === max) {': 'Angka yang lebih kecil tidak pernah lolos, hasilnya selalu angka pertama.',
+            },
+          },
+        ],
+        lineHints: {
+          2: 'Angka pertama juga awal yang pas untuk mencari yang terkecil.',
+          3: 'Semua angka tetap perlu diperiksa satu per satu.',
+          5: 'Cara menyimpannya tetap sama. Yang berubah: kapan angkanya disimpan.',
+        },
+        alsoOk: {
+          8: 'Bisa juga di sini, tapi dengan `Math.min` seluruh perulangan jadi tidak terpakai.',
+        },
+        missed: 'Coba `[3, 9, 2, 7]`. Apakah yang keluar sudah angka paling kecil?',
+        why: 'Cukup syaratnya dibalik: simpan angka yang lebih kecil. Namanya masih `max`, tetapi isinya sekarang yang terkecil.',
+      },
+      {
+        request: 'Isinya sekarang boleh angka desimal, misalnya `[-2.5, -0.5]`. Tetap cari yang paling besar.',
+        tests: [
+          { args: [[-2.5, -0.5]], expected: -0.5 },
+          { args: [[1.5, 1.25]], expected: 1.5 },
+          { args: [[-3.5, -3.25, -4]], expected: -3.25 },
+        ],
+        edits: [],
+        lineHints: {
+          2: 'Angka pertama boleh desimal, disimpan apa adanya.',
+          4: '`>` juga membandingkan angka desimal dan negatif dengan benar.',
+          5: 'Angkanya disimpan utuh, tidak dibulatkan.',
+        },
+        why: 'Tidak ada yang perlu diganti. JavaScript membandingkan angka desimal sama seperti angka bulat.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'find-min',
