@@ -1,43 +1,56 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CircleXIcon } from 'lucide-react';
 import { Row } from '@/components/Intro';
 import { renderMessage } from '@/components/stage';
 import { Button } from '@/components/ui/button';
 import { NOT_YET, shownValue, traceQuestions } from '@/engine/traceQuiz';
+import { motionOf } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-import type { Lang, TraceFrame } from '@/types/curriculum';
+import type { Lang, PictureRow, TraceFrame } from '@/types/curriculum';
 
-/** The run as a picture: the boxes of the array with what is looked at now, and the variables with what just changed. */
-function Snapshot({ frame, previous, lang }: { frame: TraceFrame; previous?: TraceFrame; lang?: Lang }) {
-  const { array, pointers = {}, variables } = frame;
+/** A step as rows of boxes: the array with what is looked at now, and the variables. */
+function rowsOf({ array = [], pointers = {}, variables }: TraceFrame): [array: PictureRow, variables: PictureRow] {
   const names = Object.keys(pointers);
-  const under = names.length ? array?.map((_, i) => names.filter((name) => pointers[name] === i).join(', ')) : undefined;
+  const under = names.length ? array.map((_, i) => names.filter((name) => pointers[name] === i).join(', ')) : undefined;
+  return [
+    { cells: array, under, marks: Object.fromEntries(Object.values(pointers).map((i) => [i, 'look'])) },
+    { cells: Object.values(variables).map((value) => (value === NOT_YET ? null : String(value))) },
+  ];
+}
+
+/** The run as a picture: the boxes of the array, and the variables with what just changed. Mount it anew for every step, so what changed moves. */
+function Snapshot({ frame, previous, lang }: { frame: TraceFrame; previous?: TraceFrame; lang?: Lang }) {
+  const { variables } = frame;
+  const [array, values] = rowsOf(frame);
+  const before = previous && rowsOf(previous);
+  const changed = values.cells.map((value, i) => value !== null && before !== undefined && value !== before[1].cells[i]);
+  const motion = motionOf([array, { ...values, marks: Object.fromEntries(changed.flatMap((yes, i) => (yes ? [[i, 'look']] : []))) }], before);
+  const [boxes, fields] = motion.rows;
   return (
-    <>
-      {array && <Row row={{ cells: array, under, marks: Object.fromEntries(Object.values(pointers).map((i) => [i, 'look'])) }} columns={array.length} wide={false} />}
+    <div className="contents" style={{ '--step': motion.step } as CSSProperties}>
+      {frame.array && <Row row={array} motion={boxes} columns={array.cells.length} wide={false} />}
       <dl className="flex flex-wrap gap-x-4 gap-y-1.5 low:gap-x-2.5 low:gap-y-1">
-        {Object.entries(variables).map(([name, value]) => {
+        {Object.entries(variables).map(([name, value], i) => {
           const empty = value === NOT_YET;
-          const changed = !empty && previous !== undefined && previous.variables[name] !== value;
           return (
             <div key={name} className="flex min-w-0 items-center gap-1.5 font-mono">
               <dt>{name}</dt>
               <dd
-                key={String(value)}
+                style={{ animation: fields.boxes[i] }}
                 className={cn(
                   'flex min-h-9 min-w-11 items-center justify-center rounded-md border bg-card px-2 wrap-anywhere low:min-h-6 low:min-w-8 low:px-1.5',
                   empty && 'border-dashed',
-                  changed && 'animate-drop border-2 border-sky-600 bg-sky-500/15 font-semibold',
+                  changed[i] && 'border-2 border-sky-600 bg-sky-500/15 font-semibold',
                 )}
               >
-                {empty ? <span className="sr-only">tidak ada</span> : shownValue(value, lang)}
-                {changed && <span className="sr-only">, baru berubah</span>}
+                {empty ? <span className="sr-only">tidak ada</span> : <span style={{ animation: fields.values[i] }}>{shownValue(value, lang)}</span>}
+                {changed[i] && <span className="sr-only">, baru berubah</span>}
               </dd>
             </div>
           );
         })}
       </dl>
-    </>
+    </div>
   );
 }
 
@@ -109,7 +122,7 @@ export function TraceQuiz({ lang, frames, onFrame, onDone }: TraceQuizProps) {
             <span>{renderMessage(`${right ? 'Benar' : 'Belum tepat'}, \`${answered.variable}\` berisi \`${answered.answer}\`.`)}</span>
           </p>
         )}
-        <Snapshot frame={frame} previous={frames[index - 1]} lang={lang} />
+        <Snapshot key={index} frame={frame} previous={frames[index - 1]} lang={lang} />
         <p>{renderMessage(frame.note)}</p>
       </div>
 

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { ArrowRightIcon, CircleQuestionMarkIcon } from 'lucide-react';
 import { renderMessage } from '@/components/stage';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { motionOf, type RowMotion } from '@/lib/motion';
 import { showValue } from '@/lib/show';
 import { cn } from '@/lib/utils';
 import type { AlgorithmLesson, Intro, PictureRow, Scene, Tone } from '@/types/curriculum';
@@ -30,8 +31,8 @@ interface Size {
   wide: boolean;
 }
 
-/** One row of boxes with their colours, as in the pictures of every problem. */
-export function Row({ row, columns, wide }: { row: PictureRow } & Size) {
+/** One row of boxes with their colours, as in the pictures of every problem. Stands still without `motion`. */
+export function Row({ row, columns, wide, motion }: { row: PictureRow; motion?: RowMotion } & Size) {
   const { name, cells, marks = {}, bars, links, under } = row;
   const top = Math.max(1, ...cells.map(Number).filter(Number.isFinite));
   return (
@@ -39,7 +40,7 @@ export function Row({ row, columns, wide }: { row: PictureRow } & Size) {
       {name && <p className="pb-0.5 text-xs text-muted-foreground">{name}</p>}
       {links && (
         <svg viewBox={`0 0 ${columns} 1`} preserveAspectRatio="none" className="block h-7 w-full fill-none">
-          {links.map(([from, to, tone]) => {
+          {links.map(([from, to, tone], i) => {
             // Wider pairs go over the ones inside them.
             const height = 1 - (1.3 * (to - from)) / columns;
             return (
@@ -50,6 +51,7 @@ export function Row({ row, columns, wide }: { row: PictureRow } & Size) {
                 strokeWidth="2"
                 strokeDasharray={tone && '4 3'}
                 className={tone ? 'stroke-destructive' : 'stroke-green-600'}
+                style={{ animation: motion?.links[i] }}
               />
             );
           })}
@@ -60,18 +62,22 @@ export function Row({ row, columns, wide }: { row: PictureRow } & Size) {
         {cells.map((cell, i) => (
           <span key={i} className="flex min-w-0 flex-col items-center">
             <span
-              style={bars && cell !== null ? { height: `${1.75 + (Number(cell) / top) * 3.5}rem` } : undefined}
+              style={{ height: bars && cell !== null ? `${1.75 + (Number(cell) / top) * 3.5}rem` : undefined, animation: motion?.boxes[i] }}
               className={cn(
                 'flex w-full justify-center rounded-md border bg-card font-mono whitespace-pre',
-                bars ? 'min-h-7 items-start pt-0.5' : 'h-11 items-center low:h-9',
+                bars ? 'min-h-7 origin-bottom items-start pt-0.5' : 'h-11 items-center low:h-9',
                 wide ? 'text-xs' : 'text-base',
                 cell === null && 'border-dashed',
                 marks[i] && TONE[marks[i]],
               )}
             >
-              {cell}
+              <span style={{ animation: motion?.values[i] }}>{cell}</span>
             </span>
-            {under && <span className="min-h-4 text-center text-xs leading-tight text-muted-foreground">{under[i]}</span>}
+            {under && (
+              <span className="min-h-4 text-center text-xs leading-tight text-muted-foreground" style={{ animation: motion?.under[i] }}>
+                {under[i]}
+              </span>
+            )}
           </span>
         ))}
       </div>
@@ -79,19 +85,25 @@ export function Row({ row, columns, wide }: { row: PictureRow } & Size) {
   );
 }
 
-function Picture({ scene, answer, meaning, hidden, ...size }: { scene: Scene; answer?: string; /** The answer in words. */ meaning?: string; hidden: boolean } & Size) {
+function Picture({ scene, before, answer, meaning, hidden, ...size }: { scene: Scene; before?: Scene; answer?: string; /** The answer in words. */ meaning?: string; hidden: boolean } & Size) {
+  // An animation starts when it is set, so each picture plays when it comes into view, also when going back.
+  const motion = hidden ? undefined : motionOf(scene.rows, before?.rows);
   return (
     // All scenes share one place, so the picture and the buttons stay put while stepping through.
-    <div className={cn('col-start-1 row-start-1 flex min-w-0 flex-col gap-3', hidden && 'invisible')}>
+    <div className={cn('col-start-1 row-start-1 flex min-w-0 flex-col gap-3', hidden && 'invisible')} style={{ '--step': motion?.step } as CSSProperties}>
       <p className="text-sm leading-relaxed">{renderMessage(scene.say)}</p>
       <div className="flex flex-col gap-1.5">
         {scene.rows.map((row, i) => (
-          <Row key={i} row={row} {...size} />
+          <Row key={i} row={row} motion={motion?.rows[i]} {...size} />
         ))}
       </div>
-      {scene.sum && <p className="font-mono text-sm wrap-anywhere">{scene.sum}</p>}
+      {scene.sum && (
+        <p className="font-mono text-sm wrap-anywhere" style={{ animation: motion?.end }}>
+          {scene.sum}
+        </p>
+      )}
       {answer !== undefined && (
-        <p className="text-sm font-medium">
+        <p className="text-sm font-medium" style={{ animation: motion?.end }}>
           Jawabannya: <code className="rounded bg-muted px-1.5 py-0.5 font-mono wrap-anywhere">{answer}</code>
           {meaning && `, artinya ${meaning}`}
         </p>
@@ -133,6 +145,7 @@ function IntroBody({ intro, lesson, done, onDone }: { intro: Intro; lesson: Algo
               key={i}
               {...size}
               scene={scene}
+              before={scenes[i - 1]}
               hidden={i !== index}
               answer={i === scenes.length - 1 ? showValue(intro.result, lesson.lang) : undefined}
               meaning={typeof intro.result === 'boolean' ? (intro.result ? 'benar' : 'salah') : undefined}

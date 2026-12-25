@@ -23,6 +23,8 @@ function GuessRows({ guess, result }: { guess: string[]; result: string[] }) {
   const columns = Array.from({ length: Math.max(guess.length, result.length) }, (_, i) => i);
   const hit = (i: number) => guess[i] === result[i];
   const name = 'pr-1 text-left text-xs font-normal';
+  /** From left to right: the result falls in, and the guess above it reacts. */
+  const play = (i: number, ...names: string[]) => (i < result.length ? { animation: names.map((n) => `${n} 0.35s ease-out ${i * 80}ms both`).join(', ') } : undefined);
   return (
     <div ref={focusOnMount} tabIndex={-1} className="-mx-1 overflow-x-auto rounded">
       <table className="border-separate border-spacing-1">
@@ -35,7 +37,7 @@ function GuessRows({ guess, result }: { guess: string[]; result: string[] }) {
             {columns.map((i) => (
               <td key={i} className="p-0">
                 {/* A position the guess did not have: an empty box, red like any other miss. */}
-                <span className={cn(CELL, i < result.length && (hit(i) ? HIT : MISS), i >= guess.length && 'border-dashed')}>{guess[i]}</span>
+                <span style={play(i, hit(i) ? 'bump' : 'shake', 'tint')} className={cn(CELL, i < result.length && (hit(i) ? HIT : MISS), i >= guess.length && 'border-dashed')}>{guess[i]}</span>
               </td>
             ))}
           </tr>
@@ -45,7 +47,7 @@ function GuessRows({ guess, result }: { guess: string[]; result: string[] }) {
             </th>
             {columns.map((i) => (
               <td key={i} className="p-0">
-                <span className={cn(CELL, i >= result.length ? EMPTY : cn('animate-drop', hit(i) ? HIT : 'border-foreground bg-background font-bold'))}>{result[i]}</span>
+                <span style={play(i, 'drop')} className={cn(CELL, i >= result.length ? EMPTY : hit(i) ? HIT : 'border-foreground bg-background font-bold')}>{result[i]}</span>
               </td>
             ))}
           </tr>

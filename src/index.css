@@ -142,6 +142,23 @@
   100% { transform: translateY(0); }
 }
 
+/* Boxes in the explanation and in Baca (src/lib/motion.ts): one is looked at, is set aside, takes its colour; a line or an outcome appears. */
+@keyframes bump {
+  45% { transform: scale(1.06, 1.1); }
+}
+
+@keyframes shrink {
+  45% { transform: scale(0.88); }
+}
+
+@keyframes tint {
+  from { border-color: var(--border); background-color: var(--card); }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
 @keyframes sheet {
   0% { transform: translateY(45%); }
   70% { transform: translateY(-3px); }
