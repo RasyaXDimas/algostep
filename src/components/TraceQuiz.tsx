@@ -142,17 +142,15 @@ export function TraceQuiz({ lang, frames, onFrame, onDone }: TraceQuizProps) {
         </>
       )}
 
-      {!open && (
+      {!open && !last && (
         <Button
           variant="outline"
           // Stays in sight when the step is taller than the panel.
-          className="sticky bottom-0 h-11 w-full bg-background aria-disabled:cursor-default aria-disabled:text-muted-foreground dark:bg-background"
-          aria-disabled={last}
+          className="sticky -bottom-2 h-11 w-full bg-background dark:bg-background"
           onClick={() => {
-            if (last) return;
             go(index + 1);
-            // The button is about to be replaced by a question; keep focus in the quiz.
-            if (questionAfter(index + 1)) ref.current?.focus();
+            // The button is about to go away; keep focus in the quiz.
+            if (index + 1 === frames.length - 1 || questionAfter(index + 1)) ref.current?.focus();
           }}
         >
           Maju <ChevronRightIcon aria-hidden />
