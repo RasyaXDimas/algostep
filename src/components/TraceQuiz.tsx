@@ -101,7 +101,7 @@ export function TraceQuiz({ lang, frames, onFrame, onDone }: TraceQuizProps) {
           <p className="border-t pt-2 text-sm font-medium">
             {renderMessage(`Setelah ${frames[open.frame].stepLabel}, berapa nilai \`${open.variable}\`?`)}
           </p>
-          <div className={cn('grid gap-2', longest > 14 ? 'grid-cols-1' : longest > 8 ? 'grid-cols-2' : 'grid-cols-3')}>
+          <div className={cn('grid gap-2', longest <= 24 && 'lg:grid-cols-3', longest > 14 ? 'grid-cols-1' : longest > 8 ? 'grid-cols-2' : 'grid-cols-3')}>
             {open.options.map((option) => (
               <Button
                 key={`${open.frame} ${option}`}

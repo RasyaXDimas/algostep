@@ -132,13 +132,14 @@ export interface StageLayoutProps {
   emptyPanel?: string;
   /** Pinned under the panel, always visible. */
   bar?: ReactNode;
+  barClass?: string;
 }
 
 /**
  * One column: question, mission, code, panel. Sideways phones put the panel on the right, and so does the
  * editor on desktops. The page itself never scrolls.
  */
-export function StageLayout({ lesson, mission, examples, missionOpen, question, code, fillCode, panel, emptyPanel, bar }: StageLayoutProps) {
+export function StageLayout({ lesson, mission, examples, missionOpen, question, code, fillCode, panel, emptyPanel, bar, barClass }: StageLayoutProps) {
   return (
     <main
       className={cn(
@@ -185,7 +186,7 @@ export function StageLayout({ lesson, mission, examples, missionOpen, question, 
         ) : emptyPanel && (
           <p className="hidden p-3 text-sm text-muted-foreground wide:block short:hidden lg:p-4">{emptyPanel}</p>
         )}
-        {bar && <div className={cn('mt-auto shrink-0 border-t px-3 py-2 short:px-2', fillCode ? 'lg:px-4' : 'lg:px-6')}>{bar}</div>}
+        {bar && <div className={cn('mt-auto shrink-0 border-t px-3 py-2 short:px-2', fillCode ? 'lg:px-4' : 'lg:px-6', barClass)}>{bar}</div>}
       </section>
     </main>
   );

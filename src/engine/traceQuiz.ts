@@ -17,6 +17,21 @@ const NOT_YET = '-';
 export const shownValue = (value: string | number | boolean, lang?: Lang) =>
   value === '' || typeof value === 'boolean' ? showValue(value, lang) : String(value);
 
+/**
+ * How many parts of the answer the run has made by this step. An array grows inside one of the variables; anything
+ * else is one part that is known at the last step only.
+ */
+export function outputAt(answer: unknown, frames: TraceFrame[], index: number, lang?: Lang): number {
+  const parts: unknown[] = Array.isArray(answer) ? answer : [answer];
+  if (index === frames.length - 1) return parts.length;
+  if (!Array.isArray(answer)) return 0;
+  const flat = (text: string) => text.replace(/\s/g, '');
+  const shown = Object.values(frames[index].variables).map((value) => flat(String(value)));
+  let made = parts.length;
+  while (made > 0 && !shown.includes(flat(showValue(parts.slice(0, made), lang)))) made--;
+  return made;
+}
+
 /** "Setelah i = 2, berapa nilai i?" answers itself. */
 const givesAway = (stepLabel: string, variable: string, value: string | number | boolean) =>
   stepLabel.split(/[\s=]+/).includes(variable) && stepLabel.includes(String(value));

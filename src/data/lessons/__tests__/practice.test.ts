@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hasPractice, LESSONS, loadLesson } from '../index';
 import { stageCode } from '../helpers';
 import type { Evaluate } from '../../../engine/serve';
+import { outputAt } from '../../../engine/traceQuiz';
 import type { AlgorithmLesson, ChangeEdit, ChangeTask } from '../../../types/curriculum';
 import { CASES, engineOf } from './languages';
 
@@ -78,6 +79,12 @@ function checkRead(lesson: AlgorithmLesson, problems: string[]) {
   });
   const [result] = run(code, lesson.fnName, [{ args, expected: predict.answer }]).results;
   if (!result.passed) problems.push(`read: answer ${json(predict.answer)} but the code gives ${result.shown ?? json(result.actual)}`);
+  // The result row fills while the code runs: nothing at the start, never less than before, all of it at the end.
+  if (Array.isArray(predict.answer)) {
+    const filled = trace.map((_, i) => outputAt(predict.answer, trace, i, lesson.lang));
+    const grows = filled.every((n, i) => (i === 0 ? n === 0 : n >= filled[i - 1]));
+    if (!grows || filled.at(-2) === 0 || filled.at(-1) !== predict.answer.length) problems.push(`read: the steps show ${json(filled)} of the answer`);
+  }
   // A boolean has only one wrong value; anything else gets two.
   const boolean = typeof predict.answer === 'boolean';
   if (predict.wrong.length !== (boolean ? 1 : 2) || (boolean && typeof predict.wrong[0] !== 'boolean'))

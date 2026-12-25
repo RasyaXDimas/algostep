@@ -136,6 +136,18 @@
   100% { transform: scaleY(1); }
 }
 
+@keyframes drop {
+  0% { transform: translateY(-1rem); opacity: 0; }
+  70% { transform: translateY(2px); opacity: 1; }
+  100% { transform: translateY(0); }
+}
+
+@keyframes sheet {
+  0% { transform: translateY(45%); }
+  70% { transform: translateY(-3px); }
+  100% { transform: translateY(0); }
+}
+
 @keyframes blink-caret {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
@@ -144,6 +156,8 @@
 .animate-shake { animation: shake 0.38s cubic-bezier(.36,.07,.19,.97) both; }
 .animate-pop-in { animation: pop-in 0.2s cubic-bezier(0.34,1.56,0.64,1) both; }
 .animate-climb { transform-origin: bottom; animation: climb 0.5s ease-out both; }
+.animate-drop { animation: drop 0.3s ease-out both; }
+.animate-sheet { animation: sheet 0.32s ease-out both; }
 .animate-blink { animation: blink-caret 0.9s step-end infinite; }
 
 @media (prefers-reduced-motion: reduce) {

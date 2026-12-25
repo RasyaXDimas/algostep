@@ -90,19 +90,26 @@ it('Baca: a neutral guess, the run with marked lines, the purpose, one finish', 
   expect(text()).toContain('Apa hasil jumlah(3)?');
 
   tap('7');
-  expect(text()).toContain('Tebakanmu 7. Sekarang jalankan kodenya.');
-  expect(text()).not.toContain('Benar');
+  const row = (name: string) => within(screen.getByRole('row', { name: new RegExp(`^${name}`) })).getAllByRole('cell').map((cell) => cell.textContent);
+  expect(row('Tebakanmu')).toEqual(['7']);
+  expect(row('Hasil')).toEqual(['']);
+  expect(text()).not.toMatch(/Benar|tepat|cocok/);
   tap('Jalankan');
 
   const running = () => screen.getByRole('region', { name: 'Kode' }).querySelector('[data-active]')!.textContent;
   expect(running()).toContain('let total');
   const questions = traceQuestions(trace);
   for (let i = 1; i < trace.length; i++) {
+    expect(row('Hasil')).toEqual(['']); // a single value is known only once the run ends
     const question = questions.find((q) => q.frame === i);
     tap(question ? question.answer : /Maju/);
   }
   expect(running()).toContain('return total');
-  expect(text()).toContain('Hasilnya 6, tebakanmu 7.');
+  expect(row('Hasil')).toEqual(['6']);
+  expect(panel().getByText(/Belum tepat/).closest('[role=status]')!.textContent).toContain('Hasilnya 6, tebakanmu 7.');
+  // Looking back does not take the result away.
+  tap(/Mundur/);
+  expect(row('Hasil')).toEqual(['6']);
   tap('Lanjut');
 
   tap(/Menyimpan batas/);
@@ -114,6 +121,26 @@ it('Baca: a neutral guess, the run with marked lines, the purpose, one finish', 
   expect(p.onFinish.mock.calls).toEqual([[{ variant: 'main', passed: true, firstTry: questions.length, total: asked, help: false }]]);
   expect(panel().getByRole('heading', { level: 2 }).textContent).toBe(`${questions.length} dari ${asked} benar di percobaan pertama`);
   expect(panel().getByText('lanjut nanti')).toBeTruthy();
+});
+
+it('Baca: an array lands cell by cell, next to a guess that is too short', () => {
+  const steps = ['[]', '["a"]', '["a","b"]', '["a","b","c"]'].map((hasil, i) => ({ stepLabel: `langkah ${i}`, variables: { hasil }, note: `catatan ${i}` }));
+  const read = { ...lesson.practice!.read, predict: { answer: ['a', 'b', 'c'], wrong: [['a', 'x'], ['c', 'b', 'a']] } };
+  const array = { ...lesson, tiers: { ...lesson.tiers, easy: { ...lesson.tiers.easy, trace: steps } }, practice: { ...lesson.practice!, read } };
+  render(<ReadStageView {...props()} lesson={array} />);
+  tap('["a", "x"]');
+  const row = (name: string) => within(screen.getByRole('row', { name: new RegExp(`^${name}`) })).getAllByRole('cell').map((cell) => cell.textContent);
+  tap('Jalankan');
+  const questions = traceQuestions(steps);
+  // Two boxes, not three: the third would say how long the answer is.
+  for (const seen of [['', ''], ['"a"', ''], ['"a"', '"b"'], ['"a"', '"b"', '"c"']]) {
+    expect(row('Hasil')).toEqual(seen);
+    const question = questions.find((q) => q.frame === seen.filter(Boolean).length + 1);
+    if (seen.length < 3) tap(question ? question.answer : /Maju/);
+  }
+  expect(row('Tebakanmu')).toEqual(['"a"', '"x"', '']);
+  const status = panel().getByText('1 dari 3 posisi cocok').closest('[role=status]')!;
+  expect(status.textContent).toContain('Posisi 2: catatan 2');
 });
 
 it('Uji: marked line, right and wrong inputs, reveal, one finish', () => {
