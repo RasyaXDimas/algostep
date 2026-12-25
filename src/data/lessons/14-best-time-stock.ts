@@ -450,6 +450,122 @@ const lesson: AlgorithmLesson = {
       trace: pairTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [[8, 3, 6, 2, 7]],
+      predict: { answer: 5, wrong: [6, 4] },
+      purpose: slot('`murah` dipakai untuk menyimpan apa?', 'Harga termurah dari hari yang sudah dilihat', {
+        'Harga hari sebelumnya': '`Math.min` hanya menggantinya kalau harga baru lebih murah.',
+        'Harga hari pertama': 'Isinya diganti begitu ada harga yang lebih murah.',
+      }),
+      frameLines: [[2, 3], [4, 5, 6], [4, 5, 6], [4, 5, 6], [4, 5, 6, 8]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 1,
+        option: 'for (let i = 1; i < harga.length - 1; i++)',
+        inputs: [
+          { args: [[2, 9, 1, 5]], got: 7, expected: 7 },
+          { args: [[8, 3, 6, 2, 7]], got: 3, expected: 5 },
+          { args: [[3, 7, 2, 4]], got: 4, expected: 4 },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 3,
+        option: 'untung = harga[i] - murah',
+        inputs: [
+          { args: [[1, 4, 8]], got: 7, expected: 7 },
+          { args: [[8, 3, 6, 2, 7]], got: 5, expected: 5 },
+          { args: [[2, 9, 1, 5]], got: 4, expected: 7 },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Tiap data sekarang berbentuk `{ hari, harga }`, urut dari hari pertama, dan minimal ada satu data. Contoh: `[{ hari: 1, harga: 3 }, { hari: 2, harga: 8 }]` hasilnya `5`.',
+        tests: [
+          { args: [[{ hari: 1, harga: 8 }, { hari: 2, harga: 3 }, { hari: 3, harga: 6 }, { hari: 4, harga: 2 }, { hari: 5, harga: 7 }]], expected: 5 },
+          { args: [[{ hari: 1, harga: 10 }, { hari: 2, harga: 12 }, { hari: 3, harga: 4 }, { hari: 4, harga: 9 }]], expected: 5 },
+          { args: [[{ hari: 1, harga: 9 }, { hari: 2, harga: 7 }, { hari: 3, harga: 4 }]], expected: 0 },
+          { args: [[{ hari: 1, harga: 5 }]], expected: 0 },
+          { args: [[{ hari: 1, harga: 3 }, { hari: 2, harga: 8 }]], expected: 5 },
+        ],
+        edits: [
+          {
+            line: 2,
+            answer: 'let murah = harga[0].harga;',
+            wrongHints: {
+              'let murah = harga.harga;': '`harga` itu daftarnya, tidak punya `.harga`: isinya `undefined`.',
+              'let murah = harga[0].hari;': 'Yang tersimpan nomor hari, bukan harganya.',
+            },
+          },
+          {
+            line: 5,
+            answer: 'murah = Math.min(murah, harga[i].harga);',
+            wrongHints: {
+              'murah = Math.min(murah, harga[i].hari);': 'Nomor hari ikut dianggap sebagai harga.',
+              'murah = Math.min(murah.harga, harga[i].harga);': '`murah` seharusnya angka, jadi `murah.harga` isinya `undefined`.',
+            },
+          },
+          {
+            line: 6,
+            answer: 'untung = Math.max(untung, harga[i].harga - murah);',
+            wrongHints: {
+              'untung = Math.max(untung, harga[i].hari - murah);': 'Yang dikurangi harga beli malah nomor hari, bukan harga jual.',
+              'untung = Math.max(untung, harga[i].harga - murah.harga);': '`murah` seharusnya angka, jadi hasil hitungnya `NaN`.',
+            },
+          },
+        ],
+        lineHints: {
+          1: 'Daftarnya tetap masuk lewat `harga`, hanya isinya yang berbeda.',
+          3: '`untung` tetap angka yang mulai dari `0`.',
+          4: 'Tiap data tetap dibaca lewat `harga[i]`, jumlah putarannya sama.',
+          8: '`untung` sudah berupa angka, langsung bisa dikembalikan.',
+        },
+        missed: 'Coba `[{ hari: 1, harga: 10 }, { hari: 2, harga: 12 }, { hari: 3, harga: 4 }, { hari: 4, harga: 9 }]`. Hasilnya harus `5`.',
+        why: 'Setiap kali sebuah harga dibaca, ambil `.harga`-nya. Setelah itu `murah` dan `untung` tetap angka biasa.',
+      },
+      {
+        request: 'Sekarang cari rugi terbesar: beli dulu, lalu jual di hari sesudahnya dengan harga lebih rendah. `[8, 3, 6, 2, 7]` hasilnya `6` (beli `8`, jual `2`). Kalau tidak pernah rugi, `0`.',
+        tests: [
+          { args: [[8, 3, 6, 2, 7]], expected: 6 },
+          { args: [[2, 9, 4]], expected: 5 },
+          { args: [[1, 5, 9]], expected: 0 },
+          { args: [[]], expected: 0 },
+        ],
+        edits: [
+          {
+            line: 5,
+            answer: 'murah = Math.max(murah, harga[i]);',
+            wrongHints: {
+              'murah = harga[i];': 'Harga beli jadi selalu harga hari ini, ruginya selalu `0`.',
+              'murah = Math.max(untung, harga[i]);': '`untung` bukan harga, jadi harga tertinggi yang lama hilang.',
+            },
+          },
+          {
+            line: 6,
+            answer: 'untung = Math.max(untung, murah - harga[i]);',
+            wrongHints: {
+              'untung = Math.min(untung, harga[i] - murah);': '`min` menyimpan yang terkecil, hasilnya tidak pernah lebih dari `0`.',
+              'untung = murah - harga[i];': 'Nilai terbesar sebelumnya tertimpa oleh hitungan hari berikutnya.',
+            },
+          },
+        ],
+        lineHints: {
+          3: 'Belum ada rugi juga berarti `0`.',
+          8: 'Yang dikembalikan tetap angka yang disimpan di `untung`.',
+        },
+        alsoOk: {
+          2: 'Bisa juga di sini, tapi urutan baca harganya harus dibalik. Cara lain mengganti dua baris di dalam loop.',
+          4: 'Bisa juga di sini, tapi harga awal di `murah` harus ikut diganti.',
+        },
+        missed: 'Coba `[2, 9, 4]`. Ruginya harus `5`: beli `9`, jual `4`.',
+        why: 'Untuk rugi, harga beli terbaik adalah yang termahal sebelumnya. Nama `murah` sekarang berisi harga tertinggi.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'max-difference',
