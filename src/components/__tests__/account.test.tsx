@@ -5,7 +5,7 @@ import App from '@/App';
 import type { Attempt } from '@/engine/learner';
 import { ACCOUNT_HREF, inviteHref, parseRoute } from '@/hooks/useRoute';
 import { applyTheme, THEME_KEY, toggleTheme } from '@/lib/theme';
-import { ACCOUNT_KEY, ATTEMPTS_KEY, loadAttempts, loadDraft, saveAccount, saveAttempts, saveDraft } from '@/store/attempts';
+import { ACCOUNT_KEY, ATTEMPTS_KEY, loadAttempts, loadDraft, logKey, saveAccount, saveAttempts, saveDraft } from '@/store/attempts';
 
 const attempt = (at: number): Attempt => ({
   lessonId: 'sum-to-n', tier: 'easy', variant: 'main', kind: 'learn', passed: true, firstTry: 1, total: 1, help: false, at,
@@ -493,6 +493,18 @@ describe('signing out', () => {
     await press('Keluar');
     expect(times(logs.get('rasya'))).toEqual([1, 7]);
     expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+  });
+
+  it('does not call it saved when another window finished a stage without a connection', async () => {
+    openSignedIn('rasya', [attempt(1)], ACCOUNT_HREF);
+    await waitFor(() => expect(screen.getAllByRole('status')[0].textContent).toBe('Semua progres tersimpan di akunmu.'));
+    answer['/api/sync'] = html(502);
+    saveAttempts([attempt(1), attempt(2)], 'rasya');
+    await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: logKey('rasya') })));
+    await waitFor(() => expect(screen.getAllByRole('status')[0].textContent).toMatch(/^Belum tersambung/));
+    answer = {};
+    await press('Keluar');
+    expect(times(logs.get('rasya'))).toEqual([1, 2]);
   });
 
   it('stays signed in while the server misses something', async () => {

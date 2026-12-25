@@ -111,7 +111,10 @@ export function useProgress(): Progress {
     // Another tab finished a stage, signed in or signed out; without this, this tab would overwrite its result.
     const onStorage = (e: StorageEvent) => {
       if (e.key === ACCOUNT_KEY) switchTo(load());
-      else if (e.key === logKey(now.current.account)) show({ attempts: loadAttempts(now.current.account) });
+      else if (e.key === logKey(now.current.account)) {
+        show({ attempts: loadAttempts(now.current.account) });
+        void syncNow(); // "saved" was about the old log, and the other tab may not reach the server
+      }
     };
     const onVisible = () => {
       if (document.visibilityState === 'visible') void syncNow();
