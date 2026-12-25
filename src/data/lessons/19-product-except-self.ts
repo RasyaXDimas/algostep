@@ -508,6 +508,8 @@ const lesson: AlgorithmLesson = {
           { args: [[5, 1, 2]], expected: 10 },
           { args: [[6, 7, 3]], expected: 42 },
           { args: [[9]], expected: 1 },
+          { args: [[2, 0, 4]], expected: 8 },
+          { args: [[-2, -3, 4]], expected: 6 },
         ],
         edits: [
           {
@@ -522,8 +524,8 @@ const lesson: AlgorithmLesson = {
         lineHints: {
           2: 'Semua jawaban tetap dikumpulkan dulu, baru dipilih yang terbesar.',
           5: 'Di sini baru sisi kiri yang disimpan, jawaban posisi ini belum lengkap.',
-          10: 'Di sini baru satu posisi yang lengkap. Membandingkan semua posisi dilakukan sesudahnya.',
         },
+        alsoOk: { 10: 'Bisa juga lewat sini, dengan menyimpan yang terbesar di posisi terakhir `hasil`, asalkan `return` ikut diganti. Cara yang lebih ringkas: ganti baris `return` saja.' },
         missed: 'Coba `[6, 7, 3]`. Apakah yang keluar satu angka, yaitu hasil kali yang paling besar?',
         why: 'Hitungannya tetap sama. Setelah `hasil` lengkap, tinggal ambil angka terbesarnya.',
       },

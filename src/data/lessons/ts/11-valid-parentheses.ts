@@ -35,7 +35,7 @@ const advanced = (stage: GuidedStage, name: string) =>
   typed(stage, { [HEADER]: TYPED, 'const tumpukan =': 'const tumpukan: {{penampung}} =', [`const ${name} =`]: `const ${name}: ${PAIRS} =` }, { penampung: stackType });
 
 const { easy, prehard, hard } = js.tiers;
-const { read, test, change } = js.practice!;
+const { read, test, change } = js.practice;
 const [newPair, reversed] = change;
 const [pairsEdit] = newPair.edits;
 const typePairs = (line: string) => line.replace('const pasangan =', `const pasangan: ${PAIRS} =`);

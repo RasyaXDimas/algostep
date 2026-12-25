@@ -73,7 +73,7 @@ const sellLoop = () => slot('Telusuri hari jual untuk hari beli `i`.', 'for j in
 const assign = (extra: Record<string, string>): Link => ['=', 'Isi nilainya.', { '==': '`==` hanya membandingkan, tidak mengisi.', ...extra }];
 const minus: Link = ['-', 'Untung itu harga jual … harga beli. Operatornya?', { '+': 'Dua harga tidak dijumlahkan.', '*': 'Tidak ada perkalian di sini.', '/': 'Tidak ada pembagian di sini.' }];
 const result = (wrongHints: Record<string, string>): Link[] => [
-  ['return', 'Semua hari sudah diperiksa. Serahkan hasilnya dengan?', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }],
+  ['return', 'Semua hari sudah diperiksa. Serahkan hasilnya dengan?', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }],
   ['untung', 'Apa yang diserahkan?', wrongHints],
 ];
 

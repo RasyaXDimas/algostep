@@ -33,7 +33,7 @@ const assign: Link = ['=', 'Ganti isinya.', { '==': '`==` hanya membandingkan.',
 /** `kiri <op> kanan` after `while`. */
 const loop = (op: Link): Link[] => [
   ['while', 'Ulangi selama area masih ada. Mulai dengan?', { if: '`if` hanya memeriksa satu kali.', for: '`for` butuh `in`, kodenya error.', return: 'Belum ada hasil.' }],
-  ['kiri', 'Batas yang di kiri perbandingan?', { tengah: '`tengah` belum dibuat: error.', arr: 'List tidak bisa dibandingkan dengan angka: error.', target: '`target` bukan posisi.' }],
+  ['kiri', 'Apa yang ditulis sebelum pembandingnya?', { tengah: '`tengah` belum dibuat: error.', arr: 'List tidak bisa dibandingkan dengan angka: error.', target: '`target` bukan posisi.' }],
   op,
   ['kanan', 'Batas satunya?', { target: '`target` bukan posisi.', tengah: '`tengah` belum dibuat: error.', arr: 'Angka tidak bisa dibandingkan dengan list: error.' }],
   ':',
@@ -78,11 +78,11 @@ const moveLeft = (position: Link): Link[] => [
 const notFound: Link = ['-1', 'Tanda tidak ditemukan?', { '0': '`0` posisi yang sah.', False: 'Diminta `-1`, bukan `False`.', kiri: 'Itu posisi di dalam list.' }];
 
 const steps = pyChain([
-  ['kiri', 'Siapkan batas kiri. Namanya?', { arr: 'Sudah dipakai parameter.', target: 'Sudah dipakai parameter.', let: 'Python tidak memakai `let`.' }],
+  ['kiri', 'Siapkan batas awal area. Namanya?', { arr: 'Sudah dipakai parameter.', target: 'Sudah dipakai parameter.', let: 'Python tidak memakai `let`.' }],
   ['=', 'Beri nilai awal.', { '==': '`==` membandingkan, bukan mengisi.', '+=': 'Variabel baru belum punya nilai.', ':': 'Nilai diisi dengan tanda sama dengan.' }],
   ['0', 'Posisi pertama?', { '1': 'Isi pertama terlewat.', '-1': '`-1` di Python menunjuk ke belakang, hasilnya salah.', target: '`target` bukan posisi.' }],
   NL,
-  ['kanan', 'Siapkan batas kanan. Namanya?', { kiri: 'Batas kiri jadi tertimpa.', arr: 'Sudah dipakai parameter.', tengah: '`tengah` dihitung di dalam loop.' }],
+  ['kanan', 'Siapkan batas akhir area. Namanya?', { kiri: 'Batas kiri jadi tertimpa.', arr: 'Sudah dipakai parameter.', tengah: '`tengah` dihitung di dalam loop.' }],
   ['=', 'Beri nilai awal.', { '==': '`==` membandingkan, bukan mengisi.', '-=': 'Variabel baru belum punya nilai.', ':': 'Nilai diisi dengan tanda sama dengan.' }],
   ['len(arr) - 1', 'Posisi terakhir?', { 'len(arr) - 2': 'Isi terakhir terlewat.', '0': 'Area hanya isi pertama.', target: '`target` bukan posisi.' }],
   NL,
@@ -104,9 +104,9 @@ const steps = pyChain([
   ':',
   ...goRight,
   leave('Isi cabang `if` sudah lengkap. Lalu?', { return: 'Fungsi keluar sebelum pencarian selesai.', else: '`else` harus sejajar dengan `if`, di sini error.', kanan: 'Area ikut dipotong di kanan, padahal `target` di kanan.' }),
-  ...otherwise({ elif: '`elif` butuh syarat, kodenya error.' }),
+  ...otherwise({ then: '`then` bukan kata Python, kodenya error.' }),
   ...moveLeft(['tengah - 1', 'Posisi barunya?', { tengah: 'Area bisa berhenti menyusut: loop tanpa akhir.', 'tengah + 1': 'Area tidak menyusut dengan benar.', 'kiri - 1': 'Semua area terbuang.' }]),
-  leave('Isi `else` sudah lengkap. Lalu?', { return: 'Fungsi keluar setelah satu putaran.', else: '`else` kedua tidak boleh ada: error.', kiri: 'Batas kiri ikut digeser, area yang benar bisa hilang.' }),
+  leave('Isi `else` sudah lengkap. Lalu?', { return: 'Fungsi keluar begitu cabang `else` dijalankan.', else: '`else` kedua tidak boleh ada: error.', kiri: 'Batas kiri ikut digeser, area yang benar bisa hilang.' }),
   leave('Tidak ada lagi yang dikerjakan dalam satu putaran. Lalu?', { return: 'Kalau `return` di dalam loop, hanya sekali memeriksa.', break: 'Loop berhenti setelah satu putaran.', else: '`else` kedua tidak boleh ada: error.' }),
   ['return', 'Area habis. Serahkan hasil dengan?', { print: 'Pemanggil menerima `None`.', break: 'Sudah di luar loop: error.', yield: '`yield` tidak menyerahkan satu angka.' }],
   notFound,
@@ -122,9 +122,9 @@ const halfOpenRest: Link[] = [
   ':',
   ...goRight,
   leave('Isi cabang `if` sudah lengkap. Lalu?', { return: 'Fungsi keluar sebelum pencarian selesai.', else: '`else` harus sejajar dengan `if`, di sini error.', kanan: 'Area ikut dipotong di kanan, padahal `target` di kanan.' }),
-  ...otherwise({ elif: '`elif` butuh syarat, kodenya error.' }),
+  ...otherwise({ then: '`then` bukan kata Python, kodenya error.' }),
   ...moveLeft(['tengah', 'Isi tengah masih mungkin jawaban. Batas luar barunya?', { 'tengah - 1': 'Isi yang belum diperiksa jadi di luar area.', 'tengah + 1': 'Area bisa berhenti menyusut.', kiri: 'Sisa area terbuang tanpa diperiksa.' }]),
-  leave('Isi `else` sudah lengkap. Lalu?', { return: 'Fungsi keluar setelah satu putaran.', else: '`else` kedua tidak boleh ada: error.', kiri: 'Batas kiri ikut digeser, area yang benar bisa hilang.' }),
+  leave('Isi `else` sudah lengkap. Lalu?', { return: 'Fungsi keluar begitu cabang `else` dijalankan.', else: '`else` kedua tidak boleh ada: error.', kiri: 'Batas kiri ikut digeser, area yang benar bisa hilang.' }),
   leave('Tidak ada lagi yang dikerjakan dalam satu putaran. Lalu?', { return: 'Kalau `return` di dalam loop, hanya sekali memeriksa.', break: 'Loop berhenti setelah satu putaran.', else: '`else` kedua tidak boleh ada: error.' }),
   ['if', 'Area habis, periksa calon yang tersisa. Mulai dengan?', { for: '`for` butuh `in`, kodenya error.', print: 'Hanya mencetak, tidak memeriksa apa pun.', else: '`else` tidak menerima syarat.' }],
   ['kiri', 'Posisi calon dicek dulu, apakah masih di dalam list. Yang dicek?', { '0': 'Lolos asal list tidak kosong, padahal `kiri` bisa di luar list: error.', tengah: 'Untuk list kosong, `tengah` belum ada: error.', target: '`target` bukan posisi.' }],
@@ -160,7 +160,7 @@ const parted = addPath(
 // --- Hard ---
 
 const noPrint = { id: 'print', pattern: /\bprint\s*\(/, message: 'Yang dinilai adalah hasil `return`, bukan yang dicetak `print`.', severity: 'warn' as const };
-const binaryPattern = /\/\/\s*2\b|>>\s*1\b|\bbisect/;
+const binaryPattern = /\/\/?\s*2\b|>>\s*1\b|\bbisect/;
 
 const closedCode = 'def cari_biner(arr, target):\n    kiri = 0\n    kanan = len(arr) - 1\n    while kiri <= kanan:\n        tengah = (kiri + kanan) // 2\n        if arr[tengah] == target:\n            return tengah\n        if arr[tengah] < target:\n            kiri = tengah + 1\n        else:\n            kanan = tengah - 1\n    return -1';
 
@@ -176,7 +176,7 @@ const lesson: AlgorithmLesson = {
   id: 'binary-search',
   fnName: 'cari_biner',
   langNotes: [
-    '`//` membagi lalu membuang koma. `/` selalu menghasilkan desimal, dan `arr[2.0]` langsung error. Di JavaScript `//` berarti komentar.',
+    '`//` membagi lalu membulatkan ke bawah. `/` selalu menghasilkan desimal, dan `arr[2.0]` langsung error. Di JavaScript `//` berarti komentar.',
     'Membaca di luar list, misalnya `arr[len(arr)]`, langsung error `IndexError`. Di JavaScript hasilnya `undefined`.',
     '`and` memeriksa syarat kiri dulu. Kalau sudah salah, syarat kanan tidak dijalankan, jadi `arr[kiri]` aman.',
   ],
@@ -506,21 +506,21 @@ const lesson: AlgorithmLesson = {
   practice: {
     read: {
       args: [DATA, 15],
-      predict: js.practice!.read.predict,
+      predict: js.practice.read.predict,
       purpose: slot('`kiri` dipakai untuk menyimpan apa?', 'Posisi paling kiri yang masih mungkin berisi `target`', {
-        'Angka terkecil di `arr`': '`kiri` berisi posisi (`0`, lalu `3`), bukan angka dari list.',
+        'Angka terkecil di `arr`': '`kiri` diawali `0`, padahal `0` tidak ada di `arr`. Isinya posisi.',
         'Banyaknya angka yang sudah diperiksa': '`kiri` melompat dari `0` ke `3` padahal baru satu angka yang diperiksa.',
       }),
       frameLines: [[2, 3], [4, 5, 6, 8, 9], [4, 5, 6, 8, 10, 11], [4, 5, 6, 7]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'while kiri < kanan' },
-      { ...js.practice!.test[1], option: 'return target' },
+      { ...js.practice.test[0], option: 'while kiri < kanan' },
+      { ...js.practice.test[1], option: 'return target' },
     ],
     change: [
       {
-        request: js.practice!.change[0].request,
-        tests: js.practice!.change[0].tests,
+        request: js.practice.change[0].request,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 12,
@@ -537,12 +537,12 @@ const lesson: AlgorithmLesson = {
           9: '`kiri` sudah berjalan ke tempat yang benar. Tinggal dipakai setelah loop.',
           11: 'Cara membuang separuh kanan tidak berubah.',
         },
-        missed: js.practice!.change[0].missed,
-        why: js.practice!.change[0].why,
+        missed: js.practice.change[0].missed,
+        why: js.practice.change[0].why,
       },
       {
         request: 'Isi list sekarang dict dengan `id`, urut menurut `id`, misalnya `[{"id": 3}, {"id": 8}]`. `target` adalah `id` yang dicari, dan jawabannya tetap posisinya.',
-        tests: js.practice!.change[1].tests,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 6,
@@ -567,7 +567,7 @@ const lesson: AlgorithmLesson = {
           11: '`kanan` menyimpan posisi, bukan isi list.',
         },
         alsoOk: { 12: 'Bisa juga di sini, kalau `id` calonnya diperiksa setelah loop. Cara yang lebih ringkas: periksa `id` di dalam loop.' },
-        missed: js.practice!.change[1].missed,
+        missed: js.practice.change[1].missed,
         why: "Yang dibandingkan sekarang `id` milik isi tengah, bukan dict-nya. Posisi `kiri`, `kanan`, dan `tengah` tetap angka.",
       },
     ],

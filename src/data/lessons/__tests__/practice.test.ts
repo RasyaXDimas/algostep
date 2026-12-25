@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasPractice, LESSONS, loadLesson } from '../index';
+import { LESSONS, loadLesson } from '../index';
 import { stageCode } from '../helpers';
 import type { Evaluate } from '../../../engine/serve';
 import { outputAt } from '../../../engine/traceQuiz';
@@ -31,7 +31,7 @@ function apply(code: string, edits: Pick<ChangeEdit, 'line' | 'answer'>[]) {
 }
 
 function checkRead(lesson: AlgorithmLesson, problems: string[]) {
-  const { args, predict, purpose, frameLines } = lesson.practice!.read;
+  const { args, predict, purpose, frameLines } = lesson.practice.read;
   const { trace } = lesson.tiers.easy;
   const code = stageCode(lesson.tiers.easy);
   const lines = code.split('\n');
@@ -70,7 +70,7 @@ function checkRead(lesson: AlgorithmLesson, problems: string[]) {
 }
 
 function checkTest(lesson: AlgorithmLesson, problems: string[]) {
-  const usedLines = lesson.practice!.test.map((task, t) => {
+  const usedLines = lesson.practice.test.map((task, t) => {
     const at = `test ${t}`;
     const stage = lesson.tiers[task.tier];
     const blank = stage.blanks[task.blank];
@@ -135,11 +135,7 @@ function checkChange(lesson: AlgorithmLesson, task: ChangeTask, at: string, prob
 }
 
 describe.each(CASES)('%s %s practice', (id, lang) => {
-  it('is flagged in the lesson list exactly when the lesson has content', async () => {
-    expect(hasPractice(id)).toBe((await loadLesson(id, lang)).practice !== undefined);
-  });
-
-  it.runIf(hasPractice(id))('Baca, Uji and Ubah are correct', { timeout: 60_000 }, async () => {
+  it('Baca, Uji and Ubah are correct', { timeout: 60_000 }, async () => {
     const lesson = await loadLesson(id, lang);
     evaluate = await engineOf(lang);
     const problems: string[] = [];
@@ -147,14 +143,14 @@ describe.each(CASES)('%s %s practice', (id, lang) => {
     checkTest(lesson, problems);
     // Baca, Uji and Ubah show these missions, so they say what the function does, not what to do in a stage.
     for (const { mission } of [lesson.tiers.easy, lesson.tiers.challenge]) if (/^(Lengkapi|Susun|Tulis)\b/.test(mission)) problems.push(`mission: "${mission}"`);
-    expect(lesson.practice!.change).toHaveLength(2);
-    lesson.practice!.change.forEach((task, i) => checkChange(lesson, task, `change ${i}`, problems));
+    expect(lesson.practice.change).toHaveLength(2);
+    lesson.practice.change.forEach((task, i) => checkChange(lesson, task, `change ${i}`, problems));
     expect(problems).toEqual([]);
   });
 });
 
-it('pilot mix (fizzbuzz valid-parentheses longest-substring): a second task with 2+ lines, and one with none', async () => {
-  const changes = await Promise.all(LESSONS.filter((l) => l.practice).map(async (l) => (await loadLesson(l.id)).practice!.change));
-  expect(changes.some(([, second]) => second.edits.length >= 2)).toBe(true);
-  expect(changes.some(([first, second]) => first.edits.length > 0 && second.edits.length === 0)).toBe(true);
+it('Ubah stays a real question: many tasks take several lines, some take none', async () => {
+  const tasks = (await Promise.all(LESSONS.map(async (l) => (await loadLesson(l.id)).practice.change))).flat();
+  expect(tasks.filter((t) => t.edits.length >= 2).length).toBeGreaterThanOrEqual(10);
+  expect(tasks.filter((t) => t.edits.length === 0).length).toBeGreaterThanOrEqual(6);
 });

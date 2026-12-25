@@ -100,7 +100,7 @@ const steps = pyChain([
   ')',
   NL,
   leave('Rekor untuk huruf ini sudah dicatat. Lalu?', { return: 'Kalau `return` ditulis di dalam loop, hanya huruf pertama yang dibaca.', kanan: '`for` sudah menggerakkan `kanan`.', break: '`break` menghentikan loop di huruf pertama.' }),
-  ['return', 'Semua huruf sudah dibaca.', { break: 'Sudah di luar loop.', print: 'Pemanggil akan menerima `None`.', if: 'Tidak ada yang diperiksa lagi.' }],
+  ['return', 'Semua huruf sudah dibaca.', { break: 'Sudah di luar loop.', print: '`print` hanya mencetak, tidak menyerahkan hasil.', if: 'Tidak ada yang diperiksa lagi.' }],
   ['terpanjang', 'Apa jawabannya?', { jendela: 'Yang diminta angka, bukan set.', kiri: 'Itu posisi.', kanan: 'Itu posisi huruf terakhir.' }],
 ]);
 
@@ -332,7 +332,7 @@ const lesson: AlgorithmLesson = {
           NL,
           leave('Rekor sudah dicatat untuk huruf ini. Lalu?', { return: '`return` di sini berhenti di huruf pertama.', break: '`break` menghentikan pembacaan di huruf pertama.', i: '`for` sudah menggerakkan `i`.' }),
           leave('Potongan dari awal ini sudah selesai. Lalu?', { return: 'Kalau `return` ditulis di dalam loop, hanya awal pertama yang dicoba.', i: '`for` sudah menggerakkan `i`.', break: '`break` menghentikan loop di awal pertama.' }),
-          ['return', 'Semua awal sudah dicoba.', { break: 'Sudah di luar loop.', print: 'Pemanggil akan menerima `None`.', if: 'Tidak ada yang diperiksa lagi.' }],
+          ['return', 'Semua awal sudah dicoba.', { break: 'Sudah di luar loop.', print: '`print` hanya mencetak, tidak menyerahkan hasil.', if: 'Tidak ada yang diperiksa lagi.' }],
           ['terpanjang', 'Apa jawabannya?', { dilihat: 'Itu catatan untuk awal terakhir saja.', i: 'Itu posisi awal terakhir.', teks: 'Yang diminta angka.' }],
         ],
         pyChain,
@@ -471,18 +471,18 @@ const lesson: AlgorithmLesson = {
   practice: {
     read: {
       args: ['abcbda'],
-      predict: js.practice!.read.predict,
-      purpose: js.practice!.read.purpose,
+      predict: js.practice.read.predict,
+      purpose: js.practice.read.purpose,
       frameLines: [[2, 3, 4], [5, 6, 9, 10], [5, 6, 9, 10], [5, 6, 7, 8, 9, 10], [5, 6, 9, 10], [5, 6, 9, 10, 11]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'if huruf in jendela' },
-      js.practice!.test[1],
+      { ...js.practice.test[0], option: 'if huruf in jendela' },
+      js.practice.test[1],
     ],
     change: [
       {
         request: 'Yang masuk sekarang list angka, bukan teks. Angka di satu potongan tidak boleh kembar.',
-        tests: js.practice!.change[0].tests,
+        tests: js.practice.change[0].tests,
         edits: [],
         lineHints: {
           1: '`teks` hanya nama. Isinya boleh list, tidak harus teks.',
@@ -495,7 +495,7 @@ const lesson: AlgorithmLesson = {
       },
       {
         request: 'Sekarang jawab `True` kalau semua huruf di teks berbeda, dan `False` kalau ada yang kembar.',
-        tests: js.practice!.change[1].tests,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 11,
@@ -517,7 +517,7 @@ const lesson: AlgorithmLesson = {
           10: 'Bisa juga di sini: kalau `kiri` sudah bergeser, berarti ada huruf kembar. Tapi ada cara yang cukup mengganti satu baris.',
         },
         missed: 'Coba `"abc"` dan `"abca"`. Jawabannya harus `True` dan `False`.',
-        why: js.practice!.change[1].why,
+        why: js.practice.change[1].why,
       },
     ],
   },

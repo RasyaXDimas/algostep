@@ -358,17 +358,17 @@ const lesson: AlgorithmLesson = {
   },
   practice: {
     read: {
-      ...js.practice!.read,
+      ...js.practice.read,
       frameLines: [[2], [3, 4], [3, 4], [3, 4], [3, 5]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'if n > 0' },
-      { ...js.practice!.test[1], option: 'total = n' },
+      { ...js.practice.test[0], option: 'if n > 0' },
+      { ...js.practice.test[1], option: 'total = n' },
     ],
     change: [
       {
-        request: js.practice!.change[0].request,
-        tests: js.practice!.change[0].tests,
+        request: js.practice.change[0].request,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 4,
@@ -389,8 +389,8 @@ const lesson: AlgorithmLesson = {
         why: 'Cukup yang ditambahkan diganti: dari `n` menjadi `n * n`.',
       },
       {
-        request: js.practice!.change[1].request,
-        tests: js.practice!.change[1].tests,
+        request: js.practice.change[1].request,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 2,

@@ -423,7 +423,7 @@ const lesson: AlgorithmLesson = {
   },
   practice: {
     read: {
-      ...js.practice!.read,
+      ...js.practice.read,
       purpose: slot('`hasil` dipakai untuk menyimpan apa?', 'Tiap nilai yang berbeda, masing-masing sekali', {
         'Semua nilai yang sudah dibaca': 'Nilai yang sudah ada dilewati, jadi tidak semuanya masuk.',
         'Hanya nilai yang muncul lebih dari sekali': '`1` hanya muncul sekali, tapi tetap masuk `hasil`.',
@@ -431,13 +431,13 @@ const lesson: AlgorithmLesson = {
       frameLines: [[2], [3, 4, 5], [3, 4, 5], [3, 4], [3, 4, 5], [6]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'for x in arr[1:]' },
-      js.practice!.test[1],
+      { ...js.practice.test[0], option: 'for x in arr[1:]' },
+      js.practice.test[1],
     ],
     change: [
       {
-        request: js.practice!.change[0].request,
-        tests: js.practice!.change[0].tests,
+        request: js.practice.change[0].request,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 4,
@@ -453,16 +453,16 @@ const lesson: AlgorithmLesson = {
           2: 'Penampungnya tetap mulai kosong.',
         },
         alsoOk: {
-          3: js.practice!.change[0].alsoOk![3],
-          5: js.practice!.change[0].alsoOk![5],
+          3: js.practice.change[0].alsoOk![3],
+          5: js.practice.change[0].alsoOk![5],
           6: 'Bisa juga di sini dengan menyusun list baru, tapi perulangannya jadi tidak terpakai.',
         },
-        missed: js.practice!.change[0].missed,
+        missed: js.practice.change[0].missed,
         why: 'Cukup bandingkan dengan yang terakhir disimpan. `not hasil` menjaga saat `hasil` masih kosong.',
       },
       {
-        request: js.practice!.change[1].request,
-        tests: js.practice!.change[1].tests,
+        request: js.practice.change[1].request,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 3,
@@ -486,10 +486,10 @@ const lesson: AlgorithmLesson = {
           2: 'Penampungnya tetap mulai kosong.',
         },
         alsoOk: {
-          4: js.practice!.change[1].alsoOk![4],
+          4: js.practice.change[1].alsoOk![4],
           6: 'Bisa juga di sini, dengan membalik hasilnya atau memakai `dict.fromkeys`.',
         },
-        missed: js.practice!.change[1].missed,
+        missed: js.practice.change[1].missed,
         why: 'Dibaca dari belakang, yang ditemukan lebih dulu adalah yang paling akhir. `insert(0, x)` menaruhnya di depan supaya urutannya tidak terbalik.',
       },
     ],

@@ -35,8 +35,8 @@ const { easy, medium, advanced, challenge, prehard, hard } = js.tiers;
 const askParam = { [HEADER]: 'function cariMaks(arr: {{masukan}}): number {' };
 const askHolder = { [HEADER]: TYPED, ' max =': ' max: {{penampung}} =' };
 
-const { test } = js.practice!;
-const [smallest, decimals] = js.practice!.change;
+const { test } = js.practice;
+const [smallest, decimals] = js.practice.change;
 const [minimum, altitude] = js.siblings;
 
 const lesson: AlgorithmLesson = {
@@ -60,7 +60,7 @@ const lesson: AlgorithmLesson = {
     challenge: js.altTiers.challenge.map((s) => typed(s, { [HEADER]: 'function cariMaks(arr: number[]): {{hasilFungsi}} {' }, { hasilFungsi: returnType4 })),
   },
   practice: {
-    ...js.practice!,
+    ...js.practice,
     test: [{ ...test[0], option: 'let max: number = 0' }, test[1]],
     change: [
       smallest,

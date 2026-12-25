@@ -487,7 +487,7 @@ const lesson: AlgorithmLesson = {
       args: [DATA, 15],
       predict: { answer: 3, wrong: [4, 15] },
       purpose: slot('`kiri` dipakai untuk menyimpan apa?', 'Posisi paling kiri yang masih mungkin berisi `target`', {
-        'Angka terkecil di `arr`': '`kiri` berisi posisi (`0`, lalu `3`), bukan angka dari daftar.',
+        'Angka terkecil di `arr`': '`kiri` diawali `0`, padahal `0` tidak ada di `arr`. Isinya posisi.',
         'Banyaknya angka yang sudah diperiksa': '`kiri` melompat dari `0` ke `3` padahal baru satu angka yang diperiksa.',
       }),
       frameLines: [[2, 3], [4, 5, 6, 7, 8], [4, 5, 6, 7, 9, 10], [4, 5, 6]],

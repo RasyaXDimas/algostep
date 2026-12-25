@@ -119,7 +119,7 @@ const ending = (skipIn: Record<string, string>, skipOut: Record<string, string>,
   NL,
   leave('Isi cabang ini sudah lengkap. Lalu?', skipIn),
   leave('Setelah `if`, tidak ada lagi yang dikerjakan untuk satu angka. Lalu?', skipOut),
-  ['return', 'Semua angka sudah diperiksa. Serahkan hasilnya dengan?', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }],
+  ['return', 'Semua angka sudah diperiksa. Serahkan hasilnya dengan?', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }],
   ['terbesar', 'Apa yang diserahkan?', resultWrong],
 ];
 
@@ -132,7 +132,7 @@ const steps = pyChain([
     ['0', 'Posisi isi paling pertama?', { '1': 'List berisi satu angka tidak punya posisi `1`.', arr: 'Posisi harus angka, bukan list.', len: '`len` bukan angka posisi.' }],
   ),
   NL,
-  ['for', 'Semua isi harus diperiksa. Mulai dengan?', { if: '`if` hanya jalan sekali.', while: '`while` butuh syarat, bukan `in`.', return: 'Belum ada yang diperiksa.' }],
+  ['for', 'Semua isi harus diperiksa. Mulai dengan?', { if: '`if` hanya jalan sekali.', while: '`while` tidak membuat variabel baru, kodenya error.', return: 'Belum ada yang diperiksa.' }],
   ['x', 'Nama untuk satu angka?', { arr: 'Itu list yang ditelusuri.', terbesar: 'Sudah dipakai untuk hasil.', return: '`return` bukan nama variabel.' }],
   ['in', 'Ambil isinya satu per satu.', { of: '`of` bukan kata Python.', '=': '`for` di Python tidak memakai `=`.', is: '`is` membandingkan dua benda.' }],
   ['arr', 'Yang ditelusuri?', { terbesar: 'Itu satu angka, tidak bisa ditelusuri.', x: '`x` itu nama tiap angka.', len: '`len` bukan sesuatu yang bisa ditelusuri.' }],
@@ -450,7 +450,7 @@ const lesson: AlgorithmLesson = {
   practice: {
     read: {
       args: [arr],
-      predict: js.practice!.read.predict,
+      predict: js.practice.read.predict,
       purpose: slot('`terbesar` dipakai untuk menyimpan apa?', 'Angka terbesar yang sudah ditemukan', {
         'Angka yang sedang diperiksa': 'Angka yang sedang diperiksa ada di `x`.',
         'Posisi angka terbesar': '`terbesar = x` menyimpan angkanya, bukan posisinya.',
@@ -458,13 +458,13 @@ const lesson: AlgorithmLesson = {
       frameLines: [[2], [3, 4], [3, 4, 5], [3, 4], [3, 4, 5], [6]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'terbesar = 0' },
-      { ...js.practice!.test[1], option: 'terbesar += x' },
+      { ...js.practice.test[0], option: 'terbesar = 0' },
+      { ...js.practice.test[1], option: 'terbesar += x' },
     ],
     change: [
       {
-        request: js.practice!.change[0].request,
-        tests: js.practice!.change[0].tests,
+        request: js.practice.change[0].request,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 4,
@@ -487,8 +487,8 @@ const lesson: AlgorithmLesson = {
         why: 'Cukup syaratnya dibalik: simpan angka yang lebih kecil. Namanya masih `terbesar`, tetapi isinya sekarang yang terkecil.',
       },
       {
-        request: js.practice!.change[1].request,
-        tests: js.practice!.change[1].tests,
+        request: js.practice.change[1].request,
+        tests: js.practice.change[1].tests,
         edits: [],
         lineHints: {
           2: 'Angka pertama boleh desimal, disimpan apa adanya.',

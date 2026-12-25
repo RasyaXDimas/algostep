@@ -409,7 +409,7 @@ const lesson: AlgorithmLesson = {
   practice: {
     read: {
       args: [arr],
-      predict: js.practice!.read.predict,
+      predict: js.practice.read.predict,
       purpose: slot('`count` dipakai untuk menyimpan apa?', 'Banyaknya angka genap yang sudah ditemukan', {
         'Angka genap yang terakhir ditemukan': '`count += 1` hanya menambah satu, angkanya tidak disimpan.',
         'Angka yang sedang diperiksa': 'Angka yang sedang diperiksa ada di `x`.',
@@ -417,13 +417,13 @@ const lesson: AlgorithmLesson = {
       frameLines: [[2], [3, 4], [3, 4, 5], [3, 4], [3, 4, 5], [6]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'for x in range(len(arr))' },
-      { ...js.practice!.test[1], option: 'if x % 2 == 1' },
+      { ...js.practice.test[0], option: 'for x in range(len(arr))' },
+      { ...js.practice.test[1], option: 'if x % 2 == 1' },
     ],
     change: [
       {
-        request: js.practice!.change[0].request,
-        tests: js.practice!.change[0].tests,
+        request: js.practice.change[0].request,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 5,
@@ -445,8 +445,8 @@ const lesson: AlgorithmLesson = {
         why: 'Cukup yang ditambahkan diganti: dari satu menjadi angkanya sendiri.',
       },
       {
-        request: js.practice!.change[1].request,
-        tests: js.practice!.change[1].tests,
+        request: js.practice.change[1].request,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 4,

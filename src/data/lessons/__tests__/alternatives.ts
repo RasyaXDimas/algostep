@@ -2,6 +2,9 @@ import type { ChangeEdit } from '../../../types/curriculum';
 
 /** Other full solutions, per lesson (after `py/` or `ts/` in those languages) and Ubah task. Every `alsoOk` line must appear in one. */
 export const ALTERNATIVES: Record<string, Pick<ChangeEdit, 'line' | 'answer'>[][][]> = {
+  'product-except-self': [[[{ line: 10, answer: 'hasil[arr.length - 1] = Math.max(hasil[arr.length - 1], hasil[i] * kanan);' }, { line: 13, answer: 'return hasil[arr.length - 1];' }]], []],
+  'ts/product-except-self': [[[{ line: 10, answer: 'hasil[arr.length - 1] = Math.max(hasil[arr.length - 1], hasil[i] * kanan);' }, { line: 13, answer: 'return hasil[arr.length - 1];' }, { line: 1, answer: 'function kaliTanpaDiri(arr: number[]): number {' }]], []],
+  'py/product-except-self': [[[{ line: 9, answer: 'hasil[-1] = max(hasil[-1], hasil[i] * kanan)' }, { line: 11, answer: 'return hasil[-1]' }]], []],
   'climbing-stairs': [
     [
       [{ line: 2, answer: 'let sebelum = 2;' }, { line: 6, answer: 'sebelum = sekarang * 2;' }],

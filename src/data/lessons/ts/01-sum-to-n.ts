@@ -35,7 +35,7 @@ const { easy, medium, advanced, challenge, prehard, hard } = js.tiers;
 const askParam = { [HEADER]: 'function jumlahkan(n: {{masukan}}): number {' };
 const askHolder = { [HEADER]: TYPED, ' total =': ' total: {{penampung}} =' };
 
-const [squares, list] = js.practice!.change;
+const [squares, list] = js.practice.change;
 const [start, push] = list.edits;
 const [even, factorial] = js.siblings;
 
@@ -59,7 +59,7 @@ const lesson: AlgorithmLesson = {
     challenge: js.altTiers.challenge.map((s) => typed(s, askParam, { masukan: paramType() })),
   },
   practice: {
-    ...js.practice!,
+    ...js.practice,
     change: [
       { ...squares, lineHints: { 1: 'Yang masuk dan yang keluar tetap satu angka.', ...squares.lineHints } },
       // The result becomes a list, so the header changes too. Turning the list round would take a fourth line.

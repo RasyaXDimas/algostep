@@ -34,7 +34,7 @@ const header = (stage: GuidedStage) => typed(stage, { [HEADER]: '{{kepala}} {' }
 
 const { easy, medium, advanced, challenge, prehard, hard } = js.tiers;
 const main = header(challenge);
-const { read, test, change } = js.practice!;
+const { read, test, change } = js.practice;
 const [number, sentence] = js.siblings;
 
 const lesson: AlgorithmLesson = {

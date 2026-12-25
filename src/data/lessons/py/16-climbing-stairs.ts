@@ -54,7 +54,7 @@ const loop: Link[] = [
 ];
 
 const give = (skip: Record<string, string>): Link => leave('Isi loop sudah lengkap. Lalu?', skip);
-const ret: Link = ['return', 'Semua anak tangga sudah dihitung. Serahkan hasilnya dengan?', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }];
+const ret: Link = ['return', 'Semua anak tangga sudah dihitung. Serahkan hasilnya dengan?', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }];
 
 const steps = pyChain([
   ['sebelum', 'Ingat dua angka saja. Nama untuk yang dua langkah di belakang?', { n: '`n` sudah dipakai parameter.', return: '`return` bukan nama variabel.', let: 'Python tidak memakai `let`.' }],

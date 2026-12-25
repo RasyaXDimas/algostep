@@ -64,7 +64,7 @@ const steps = pyChain([
   ['for', 'Semua huruf harus dicatat. Mulai dengan?', { [OUT]: 'Fungsinya belum selesai.', if: '`if` tidak mengisi `huruf`: `NameError`.', return: 'Belum ada hasil.' }],
   loopName,
   forIn,
-  ['a', 'Hitung huruf dari mana dulu?', { b: '`b` diperiksa belakangan, bukan dicatat.', hitung: 'Catatannya masih kosong.', huruf: '`huruf` belum punya nilai: error.' }],
+  ['a', 'Teks mana yang menyediakan jatah huruf?', { b: '`b` diperiksa belakangan, bukan dicatat.', hitung: 'Catatannya masih kosong.', huruf: '`huruf` belum punya nilai: error.' }],
   ':',
   ['hitung[huruf]', 'Catatan milik huruf ini.', { [OUT]: 'Loop ini belum punya isi.', 'a[huruf]': 'Posisi harus angka, dan teks tidak bisa diubah.', hitung: 'Seluruh catatan tertimpa satu angka.' }],
   ['=', 'Perbarui nilainya.', { '==': 'Huruf baru belum ada di dict: `KeyError`.', '+=': 'Huruf baru belum punya catatan: `KeyError`.', '<': 'Huruf baru belum ada di dict: `KeyError`.' }],
@@ -447,11 +447,11 @@ const lesson: AlgorithmLesson = {
   },
   practice: {
     read: {
-      ...js.practice!.read,
+      ...js.practice.read,
       frameLines: [[2, 4], [5, 6], [5, 6], [5, 6], [7, 8, 10], [7, 8, 10, 11]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'if len(a) < len(b)' },
+      { ...js.practice.test[0], option: 'if len(a) < len(b)' },
       {
         tier: 'challenge',
         blank: 3,
@@ -466,7 +466,7 @@ const lesson: AlgorithmLesson = {
     change: [
       {
         request: "Huruf besar dan kecil sekarang dianggap sama, misalnya `a = 'Kasur'` dan `b = 'rusak'` → `True`.",
-        tests: js.practice!.change[0].tests,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 5,
@@ -500,7 +500,7 @@ const lesson: AlgorithmLesson = {
       },
       {
         request: "Teks kedua sekarang boleh memakai sebagian huruf saja, misalnya `a = 'kotak'` dan `b = 'kota'` → `True`. Jumlah tiap huruf yang dipakai tidak boleh melebihi jumlahnya di `a`.",
-        tests: js.practice!.change[1].tests,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 2,

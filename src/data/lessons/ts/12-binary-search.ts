@@ -33,8 +33,8 @@ const returnType4 = slot('Tipe apa yang dikembalikan fungsi ini?', 'number', {
 
 const { easy, medium, advanced, challenge, prehard, hard } = js.tiers;
 const main: GuidedStage = typed(challenge, { [HEADER]: 'function cariBiner({{masukan}}): number {' }, { masukan: params });
-const { test } = js.practice!;
-const [bySize, byId] = js.practice!.change;
+const { test } = js.practice;
+const [bySize, byId] = js.practice.change;
 const [insert, root] = js.siblings;
 const OBJECTS = 'function cariBiner(arr: { id: number }[], target: number): number {';
 const [idMatch, idLess] = byId.edits;
@@ -60,7 +60,7 @@ const lesson: AlgorithmLesson = {
     challenge: js.altTiers.challenge.map((s) => typed(s, { [HEADER]: 'function cariBiner(arr: number[], target: {{dicari}}): number {' }, { dicari: targetType })),
   },
   practice: {
-    ...js.practice!,
+    ...js.practice,
     test: [
       { ...test[0], blank: slotOf(main, 'while (kiri <= kanan)') },
       { ...test[1], blank: slotOf(main, 'if (arr[tengah] === target) return tengah') },

@@ -94,7 +94,7 @@ const loop = (dict: string): Link[] => [
 ];
 
 const lastLine: Link[] = [
-  ['return', 'Semua karakter sudah dibaca. Langkah terakhir?', { break: 'Sudah di luar loop.', if: 'Tidak ada cabang lagi.', print: 'Pemanggil akan menerima `None`.' }],
+  ['return', 'Semua karakter sudah dibaca. Langkah terakhir?', { break: 'Sudah di luar loop.', if: 'Tidak ada cabang lagi.', print: '`print` hanya mencetak, tidak menyerahkan hasil.' }],
   ['not', 'Seimbang kalau tidak ada yang tersisa. Tulis apa dulu?', { tumpukan: 'Isi tumpukannya bukan `True` atau `False`.', c: '`c` hanya karakter terakhir.', True: 'Kurung buka yang tersisa ikut lolos.' }],
   ['tumpukan', 'Apa yang harus kosong?', { teks: 'Teks tidak berubah selama dibaca.', c: '`c` hanya karakter terakhir.', True: 'Hasilnya selalu `False`.' }],
 ];
@@ -464,18 +464,18 @@ const lesson: AlgorithmLesson = {
   practice: {
     read: {
       args: ['[()]{'],
-      predict: js.practice!.read.predict,
+      predict: js.practice.read.predict,
       purpose: slot('`tumpukan` dipakai untuk menyimpan apa?', 'Kurung tutup yang masih ditunggu', {
         'Semua kurung yang sudah dibaca': 'Tidak semuanya disimpan apa adanya: lihat apa yang dimasukkan `append`. Yang sudah cocok dikeluarkan lagi.',
         'Daftar pasangan tiap kurung': 'Daftar pasangan ada di `pasangan`.',
       }),
       frameLines: [[2, 3], [4, 5, 6], [4, 5, 6], [4, 5, 7], [4, 5, 7], [4, 5, 6, 9]],
     },
-    test: [js.practice!.test[0], { ...js.practice!.test[1], option: 'return True' }],
+    test: [js.practice.test[0], { ...js.practice.test[1], option: 'return True' }],
     change: [
       {
-        request: js.practice!.change[0].request,
-        tests: js.practice!.change[0].tests,
+        request: js.practice.change[0].request,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 3,
@@ -499,7 +499,7 @@ const lesson: AlgorithmLesson = {
       },
       {
         request: 'Sekarang kebalikannya: jawab `True` kalau kurungnya salah, `False` kalau sudah benar.',
-        tests: js.practice!.change[1].tests,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 8,

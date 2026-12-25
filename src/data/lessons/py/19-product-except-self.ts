@@ -90,7 +90,7 @@ const steps = pyChain([
   ['x', 'Faktor barunya?', { kiri: '`kiri` tetap `1`, angka di `arr` tidak ikut.', hasil: '`hasil` itu list, bukan angka.', '1': '`kiri` tidak pernah berubah.' }],
   NL,
   leave('Dua pekerjaan untuk satu angka sudah selesai. Lalu?', { x: '`for` sudah mengganti `x`.', hasil: 'Angkanya cukup disimpan satu kali.', return: 'Fungsi keluar setelah satu angka saja.' }),
-  ['kanan', 'Sekarang hasil kali dari sisi lain. Namanya?', { kiri: '`kiri` masih dipakai untuk sisi kiri.', hasil: 'Jawaban sisi kiri jadi hilang.', arr: 'List masukan jadi tertimpa.' }],
+  ['kanan', 'Sekarang hasil kali dari sisi lain. Namanya?', { kiri: '`kiri` menyimpan sisi kiri, sisi lain sebaiknya punya nama sendiri.', hasil: 'Jawaban sisi kiri jadi hilang.', arr: 'List masukan jadi tertimpa.' }],
   assign(),
   ['1', 'Di kanan angka terakhir belum ada apa-apa.', { '0': 'Semua hasil jadi `0`.', kiri: '`kiri` sudah berisi hasil kali seluruh list.', '-1': 'Tandanya jadi terbalik.' }],
   NL,
@@ -119,7 +119,7 @@ const steps = pyChain([
   ...position('i', 'Posisi yang mana?', { '0': 'Selalu angka pertama yang diambil.', x: '`x` berisi angka, bukan posisi ini.', kanan: '`kanan` berisi hasil kali, bukan posisi.' }),
   NL,
   leave('Sisi kanan sudah diperbarui. Lalu?', { i: '`for` sudah menggerakkan `i`.', hasil: 'Posisi ini sudah lengkap.', return: 'Fungsi keluar setelah satu posisi saja.' }),
-  ['return', 'Semua posisi sudah lengkap.', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }],
+  ['return', 'Semua posisi sudah lengkap.', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }],
   ['hasil', 'Apa jawabannya?', { arr: 'Itu list masukan.', kiri: 'Itu hanya satu angka.', kanan: 'Itu hanya satu angka.' }],
 ]);
 
@@ -165,7 +165,7 @@ const nestedRest: Link[] = [
   ')',
   NL,
   leave('Jawaban posisi ini sudah tersimpan. Lalu?', { i: '`for` sudah menggerakkan `i`.', kali: '`kali` disiapkan lagi di awal putaran.', return: 'Fungsi keluar setelah satu posisi saja.' }),
-  ['return', 'Semua posisi sudah lengkap.', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }],
+  ['return', 'Semua posisi sudah lengkap.', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }],
   ['hasil', 'Apa jawabannya?', { arr: 'Itu list masukan.', kali: 'Itu hanya satu angka.', i: 'Itu posisi terakhir.' }],
 ];
 
@@ -508,8 +508,8 @@ const lesson: AlgorithmLesson = {
         lineHints: {
           2: 'Semua jawaban tetap dikumpulkan dulu, baru dipilih yang terbesar.',
           5: 'Di sini baru sisi kiri yang disimpan, jawaban posisi ini belum lengkap.',
-          9: 'Di sini baru satu posisi yang lengkap. Membandingkan semua posisi dilakukan sesudahnya.',
         },
+        alsoOk: { 9: js.practice.change[0].alsoOk![10] },
         missed: js.practice.change[0].missed,
         why: js.practice.change[0].why,
       },

@@ -114,7 +114,7 @@ const sink = (cell: string, swapped: string): Link[] => [
 const sweep = (call: string, ask: string, wrong: Record<string, string>): Link[] => [[call, ask, wrong], NL];
 
 const lastLine: Link[] = [
-  ['return', 'Semua sel sudah diperiksa. Langkah terakhir?', { break: 'Sudah di luar loop.', print: 'Pemanggil akan menerima `None`.', if: 'Tidak ada yang diperiksa lagi.' }],
+  ['return', 'Semua sel sudah diperiksa. Langkah terakhir?', { break: 'Sudah di luar loop.', print: '`print` hanya mencetak, tidak menyerahkan hasil.', if: 'Tidak ada yang diperiksa lagi.' }],
   ['pulau', 'Apa jawabannya?', { grid: 'Grid sudah jadi air semua.', b: '`b` hanya nomor baris terakhir.', True: 'Itu bukan jumlah yang diminta.' }],
 ];
 
@@ -145,7 +145,7 @@ const steps = pyChain([
   ...sweep('sapu(b - 1, k)', 'Sapu tetangga atas.', { 'sapu(b + 1, k)': 'Bawah sudah disapu.', 'sapu(b - 1, k - 1)': 'Itu diagonal.', 'sapu(k - 1, b)': 'Baris dulu, lalu kolom.' }),
   ...sweep('sapu(b, k + 1)', 'Sapu tetangga kanan.', { 'sapu(b + 1, k + 1)': 'Itu diagonal.', 'sapu(b + 1, k)': 'Bawah sudah disapu.', [OUT]: 'Masih ada dua arah yang belum disapu.' }),
   ...sweep('sapu(b, k - 1)', 'Arah terakhir.', { 'sapu(b, k + 1)': 'Kanan sudah disapu.', 'sapu(b - 1, k - 1)': 'Itu diagonal.', [OUT]: 'Sisi kiri belum disapu.' }),
-  ['return', 'Daratan sudah disapu. Beri tahu pemanggil.', { [OUT]: '`sapu` akan memberi `None` untuk pulau yang ditemukan.', print: 'Pemanggil akan menerima `None`.', break: 'Tidak ada loop di sini.' }],
+  ['return', 'Daratan sudah disapu. Beri tahu pemanggil.', { [OUT]: '`sapu` akan memberi `None` untuk pulau yang ditemukan.', print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Tidak ada loop di sini.' }],
   ['1', 'Satu pulau ditemukan.', { '0': 'Pulau tidak pernah terhitung.', pulau: '`pulau` sudah dijumlah di luar.', None: '`None` tidak bisa dijumlahkan.' }],
   NL,
   leave('`sapu` sudah selesai. Lalu?', { pulau: 'Ditulis di sini, baris itu tidak pernah jalan.', for: 'Kalau masih di dalam `sapu`, loop ini tidak pernah jalan.', else: '`else` harus langsung mengikuti isi `if`.' }),
@@ -499,13 +499,13 @@ const lesson: AlgorithmLesson = {
   },
   practice: {
     read: {
-      args: js.practice!.read.args,
-      predict: js.practice!.read.predict,
-      purpose: js.practice!.read.purpose,
+      args: js.practice.read.args,
+      predict: js.practice.read.predict,
+      purpose: js.practice.read.purpose,
       frameLines: [[12], [13, 14, 15, 3, 4, 5, 6, 7, 8, 9, 10, 11], [14, 15, 3, 4, 5], [13, 14, 15, 3, 4, 5, 6, 7, 8, 9, 10, 11], [13, 14, 15, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]],
     },
     test: [
-      { ...js.practice!.test[0], blank: 4, option: 'for k in range(len(grid))' },
+      { ...js.practice.test[0], blank: 4, option: 'for k in range(len(grid))' },
       {
         tier: 'challenge',
         blank: 0,
@@ -519,8 +519,8 @@ const lesson: AlgorithmLesson = {
     ],
     change: [
       {
-        request: js.practice!.change[0].request.replace('punya 1 kolam', 'berisi 1 kolam'),
-        tests: js.practice!.change[0].tests,
+        request: js.practice.change[0].request.replace('punya 1 kolam', 'berisi 1 kolam'),
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 4,
@@ -549,8 +549,8 @@ const lesson: AlgorithmLesson = {
         why: 'Yang disapu sekarang air. Sel yang sudah dihitung ditandai `1` supaya tidak dihitung lagi.',
       },
       {
-        request: js.practice!.change[1].request.replace("`[['1','0'],['0','1']]` punya", "`[['1', '0'], ['0', '1']]` berisi"),
-        tests: js.practice!.change[1].tests,
+        request: js.practice.change[1].request.replace("`[['1','0'],['0','1']]` punya", "`[['1', '0'], ['0', '1']]` berisi"),
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 4,

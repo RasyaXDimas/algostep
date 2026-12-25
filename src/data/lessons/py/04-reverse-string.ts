@@ -365,18 +365,18 @@ const lesson: AlgorithmLesson = {
   practice: {
     read: {
       args: ['abc'],
-      predict: js.practice!.read.predict,
-      purpose: js.practice!.read.purpose,
+      predict: js.practice.read.predict,
+      purpose: js.practice.read.purpose,
       frameLines: [[2], [3, 4], [3, 4], [3, 4], [3, 5]],
     },
     test: [
-      { ...js.practice!.test[0], blank: 2, option: 'hasil = teks[i] + hasil' },
-      { ...js.practice!.test[1], blank: 1, option: 'for i in range(len(teks) - 1, -1, -2)' },
+      { ...js.practice.test[0], blank: 2, option: 'hasil = teks[i] + hasil' },
+      { ...js.practice.test[1], blank: 1, option: 'for i in range(len(teks) - 1, -1, -2)' },
     ],
     change: [
       {
-        request: js.practice!.change[0].request,
-        tests: js.practice!.change[0].tests,
+        request: js.practice.change[0].request,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 4,
@@ -395,12 +395,12 @@ const lesson: AlgorithmLesson = {
           3: 'Bisa juga di sini kalau arah bacanya ikut dibalik, tapi baris yang menyambungkan huruf tetap harus berubah.',
           5: 'Bisa juga di sini, tapi lebih mudah menggandakan tiap huruf saat disambungkan.',
         },
-        missed: js.practice!.change[0].missed,
+        missed: js.practice.change[0].missed,
         why: 'Cukup sambungkan huruf yang sedang dibaca dua kali. `teks[i] * 2` juga bisa.',
       },
       {
-        request: js.practice!.change[1].request,
-        tests: js.practice!.change[1].tests,
+        request: js.practice.change[1].request,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 2,
@@ -411,10 +411,10 @@ const lesson: AlgorithmLesson = {
             },
           },
         ],
-        lineHints: js.practice!.change[1].lineHints,
+        lineHints: js.practice.change[1].lineHints,
         alsoOk: { 5: 'Bisa juga di sini, tapi tanda itu bisa dipasang sejak `hasil` dibuat.' },
-        missed: js.practice!.change[1].missed,
-        why: js.practice!.change[1].why,
+        missed: js.practice.change[1].missed,
+        why: js.practice.change[1].why,
       },
     ],
   },

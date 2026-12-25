@@ -76,7 +76,7 @@ function popWithMark(steps: Record<string, AtomicStep>): Record<string, AtomicSt
 
 const typedSteps = popWithMark(prehard.steps);
 
-const { read, test, change } = js.practice!;
+const { read, test, change } = js.practice;
 const [ponds, strings] = change;
 const [stringGuard] = strings.edits;
 const [area, fill] = js.siblings;

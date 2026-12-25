@@ -111,7 +111,7 @@ const steps = pyChain([
   ['terbaik', 'Sekarang perbarui rekor.', { sekarang: 'Deretannya tertimpa, rekor tidak berubah.', [OUT]: 'Rekor belum diperbarui.', return: 'Loop belum selesai.' }],
   ...best(['sekarang', '…dengan apa?', { x: 'Itu satu angka, bukan jumlah deretan.', arr: 'List tidak bisa dibandingkan dengan angka.', '0': 'Jumlah deretan tidak pernah dicatat.' }]),
   leave('Satu angka sudah selesai diproses. Lalu?', { return: 'Kalau `return` ditulis di dalam loop, hanya satu angka yang diperiksa.', break: '`break` menghentikan loop di putaran pertama.', sekarang: '`sekarang` sudah diperbarui untuk angka ini.' }),
-  ['return', 'Semua angka sudah diperiksa. Serahkan hasilnya dengan?', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }],
+  ['return', 'Semua angka sudah diperiksa. Serahkan hasilnya dengan?', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }],
   ['terbaik', 'Apa yang diserahkan?', { sekarang: 'Itu deretan terakhir saja.', arr: 'Itu masukannya.', x: '`x` hanya angka terakhir.' }],
 ]);
 
@@ -161,14 +161,14 @@ const nestedRest: Link[] = [
   ...best(['jumlah', '…dengan apa?', { j: 'Itu angka posisi.', arr: 'List tidak bisa dibandingkan dengan angka.', '0': 'Total deretan tidak pernah dicatat.' }]),
   leave('Total sudah dicatat. Lalu?', { return: '`return` di sini berhenti setelah satu deretan.', break: 'Deretan ini tidak pernah diperpanjang.', jumlah: '`jumlah` sudah selesai dipakai untuk ujung ini.' }),
   leave('Semua ujung untuk titik awal ini sudah dicoba. Lalu?', { return: 'Hanya titik awal pertama yang dicoba.', break: '`break` menghentikan loop titik awal.', terbaik: 'Rekor sudah diperbarui di loop dalam.' }),
-  ['return', 'Semua deretan sudah dicoba.', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }],
+  ['return', 'Semua deretan sudah dicoba.', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan satu angka.' }],
   ['terbaik', 'Apa yang diserahkan?', { jumlah: 'Itu total deretan terakhir saja.', arr: 'Itu masukannya.', i: '`i` itu posisi, bukan jumlah.' }],
 ];
 
 const noPrint = { id: 'print', pattern: /\bprint\s*\(/, message: 'Yang dinilai adalah hasil `return`, bukan yang dicetak `print`.', severity: 'warn' as const };
 
-const change1 = js.practice!.change[0];
-const change2 = js.practice!.change[1];
+const change1 = js.practice.change[0];
+const change2 = js.practice.change[1];
 
 const lesson: AlgorithmLesson = {
   id: 'max-subarray',
@@ -425,13 +425,13 @@ const lesson: AlgorithmLesson = {
   practice: {
     read: {
       args: [arr],
-      predict: js.practice!.read.predict,
-      purpose: js.practice!.read.purpose,
+      predict: js.practice.read.predict,
+      purpose: js.practice.read.purpose,
       frameLines: [[2, 3], [4, 5, 6], [4, 5, 6], [4, 5, 6], [4, 5, 6], [4, 5, 6, 7]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'sekarang = sekarang + x' },
-      { ...js.practice!.test[1], option: 'terbaik = sekarang' },
+      { ...js.practice.test[0], option: 'sekarang = sekarang + x' },
+      { ...js.practice.test[1], option: 'terbaik = sekarang' },
     ],
     change: [
       {

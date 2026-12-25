@@ -9,7 +9,8 @@ const [twins, apart] = js.siblings;
 const mission =
   'Cari dua angka di `arr` yang jumlahnya `target`, lalu kembalikan posisi keduanya, yang kiri lebih dulu. Paling banyak ada satu pasangan yang cocok. Jika tidak ada, kembalikan `[]`.';
 
-const mapTrace = js.tiers.easy.trace;
+// The notes say "posisi" where JavaScript says "indeks".
+const mapTrace = js.tiers.easy.trace.map((frame) => ({ ...frame, note: frame.note.replace('indeks', 'posisi') }));
 const pairTrace = js.altTiers.medium[0].trace;
 
 const guided = (code: string, trace: GuidedStage['trace'], blanks: GuidedStage['blanks']): GuidedStage => ({ mission, lines: codeLines(code, 'py'), blanks, trace });
@@ -408,8 +409,8 @@ const lesson: AlgorithmLesson = {
   },
   practice: {
     read: {
-      args: js.practice!.read.args,
-      predict: js.practice!.read.predict,
+      args: js.practice.read.args,
+      predict: js.practice.read.predict,
       purpose: slot('`posisi` dipakai untuk menyimpan apa?', 'Angka yang sudah lewat beserta posisinya', {
         'Pasangan yang dibutuhkan angka sekarang': 'Pasangan yang dibutuhkan ada di `butuh`.',
         'Posisi dua angka jawabannya': 'Semua angka yang lewat dicatat, bukan hanya dua angka jawabannya.',
@@ -417,13 +418,13 @@ const lesson: AlgorithmLesson = {
       frameLines: [[2], [3, 4, 5, 7], [3, 4, 5, 7], [3, 4, 5, 6]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'if posisi.get(butuh)' },
-      { ...js.practice!.test[1], option: 'posisi[butuh] = i' },
+      { ...js.practice.test[0], option: 'if posisi.get(butuh)' },
+      { ...js.practice.test[1], option: 'posisi[butuh] = i' },
     ],
     change: [
       {
-        request: js.practice!.change[0].request,
-        tests: js.practice!.change[0].tests,
+        request: js.practice.change[0].request,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 6,
@@ -444,12 +445,12 @@ const lesson: AlgorithmLesson = {
           3: 'Bisa juga di sini, tapi kalau `i` tidak diambil lagi, baris lain yang memakainya ikut diganti.',
           7: 'Bisa juga di sini, tapi sebenarnya angka yang kiri sudah ada di `butuh`.',
         },
-        missed: js.practice!.change[0].missed,
+        missed: js.practice.change[0].missed,
         why: 'Angka yang kanan adalah `x`. Angka yang kiri nilainya sama dengan `butuh`, jadi tidak perlu diambil dari catatan.',
       },
       {
         request: 'Isi list dan targetnya sekarang boleh negatif, misalnya `[-5, 2, -4]` dengan target `-9`.',
-        tests: js.practice!.change[1].tests,
+        tests: js.practice.change[1].tests,
         edits: [],
         lineHints: {
           2: 'Angka negatif juga bisa menjadi kunci dict.',

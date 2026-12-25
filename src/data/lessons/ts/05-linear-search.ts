@@ -44,7 +44,7 @@ const param = (stage: GuidedStage, name: 'arr' | 'target') =>
     { tipe: name === 'arr' ? arrType : targetType },
   );
 
-const { read, test, change } = js.practice!;
+const { read, test, change } = js.practice;
 const [yesNo, byId] = change;
 const TO_BOOLEAN = 'function cariIndeks(arr: number[], target: number): boolean {';
 const [lastIndex, words] = js.siblings;

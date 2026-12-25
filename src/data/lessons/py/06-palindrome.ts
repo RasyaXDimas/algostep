@@ -415,7 +415,7 @@ const lesson: AlgorithmLesson = {
   practice: {
     read: {
       args: ['abcdba'],
-      predict: js.practice!.read.predict,
+      predict: js.practice.read.predict,
       purpose: slot('`kiri` dipakai untuk menyimpan apa?', 'Posisi huruf yang dibaca dari depan', {
         'Huruf yang dibaca dari depan': '`kiri` berisi angka. Hurufnya diambil dengan `teks[kiri]`.',
         'Posisi huruf yang dibaca dari belakang': 'Posisi dari belakang disimpan di `kanan`.',
@@ -423,12 +423,12 @@ const lesson: AlgorithmLesson = {
       frameLines: [[2, 3], [4, 5, 7, 8], [4, 5, 7, 8], [4, 5, 6]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'if kiri < kanan' },
-      js.practice!.test[1],
+      { ...js.practice.test[0], option: 'if kiri < kanan' },
+      js.practice.test[1],
     ],
     change: [
       {
-        ...js.practice!.change[0],
+        ...js.practice.change[0],
         request: 'Teksnya sekarang boleh berisi angka dan spasi, dan semuanya ikut dibandingkan. Contoh: `1 2 1` → `True`.',
         lineHints: {
           1: 'Angka dan spasi di dalam teks tetap bagian dari teks yang sama.',
@@ -438,7 +438,7 @@ const lesson: AlgorithmLesson = {
       },
       {
         request: 'Huruf besar dan kecil sekarang dianggap sama. Contoh: `Kodok` → `True`.',
-        tests: js.practice!.change[1].tests,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 5,
@@ -449,8 +449,8 @@ const lesson: AlgorithmLesson = {
             },
           },
         ],
-        lineHints: js.practice!.change[1].lineHints,
-        alsoOk: js.practice!.change[1].alsoOk,
+        lineHints: js.practice.change[1].lineHints,
+        alsoOk: js.practice.change[1].alsoOk,
         missed: 'Coba `"kodoK"` dan `"Kodak"`. Jawabannya harus `True` dan `False`.',
         why: '`lower()` mengecilkan kedua huruf sebelum dibandingkan, jadi `K` dan `k` dianggap sama.',
       },

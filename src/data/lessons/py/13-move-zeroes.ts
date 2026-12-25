@@ -50,11 +50,11 @@ const forwardSlot = () => slot('Geser tempat menulis berikutnya.', 'tulis += 1',
 
 // --- Pre-Hard ---
 
-const forWord: Link = ['for', 'Semua angka harus dibaca. Mulai dengan?', { if: '`if` tidak mengulang.', while: '`while` butuh syarat, bukan `in`.', return: 'Belum ada hasil.' }];
+const forWord: Link = ['for', 'Semua angka harus dibaca. Mulai dengan?', { if: '`if` tidak mengulang.', while: '`while` tidak membuat variabel baru, kodenya error.', return: 'Belum ada hasil.' }];
 const inWord: Link = ['in', 'Ambil satu per satu dengan?', { of: '`of` bukan kata Python.', '=': '`for` di Python tidak memakai `=`.', is: '`is` membandingkan dua benda.' }];
 const assign: Link = ['=', 'Isi dengan tanda apa?', { '==': '`==` hanya membandingkan.', '+=': 'Itu menjumlahkan, bukan mengganti.', '!=': '`!=` hanya membandingkan.' }];
 const notEqual: Link = ['!=', 'Pembandingnya: yang dipilih yang bukan nol.', { '==': 'Malah nolnya yang dipilih.', '>': 'Angka negatif ikut terbuang.', '=': '`=` mengisi nilai, di sini error.' }];
-const give: Link = ['return', 'Selesai. Serahkan hasilnya dengan?', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }];
+const give: Link = ['return', 'Selesai. Serahkan hasilnya dengan?', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }];
 const ifWord = (afterFor: string): Link => ['if', 'Saring angkanya. Mulai dengan?', {
   [OUT]: afterFor,
   for: '`for` butuh `in`, kodenya error.',
@@ -64,7 +64,7 @@ const item = (ask: string, wrongArr: Record<string, string>, position: Link): Li
 const lengthOf = (ask: string): Link[] => [
   ['len', ask, { arr: '`arr` bukan fungsi: error.', sum: 'Itu jumlah isinya, bukan banyaknya.', max: 'Itu isi terbesar, bukan banyaknya.' }],
   '(',
-  ['arr', 'Panjang apa?', { tulis: '`tulis` satu angka, tidak punya panjang.', i: '`i` satu angka, tidak punya panjang.', range: '`range` bukan list yang diminta.' }],
+  ['arr', 'Panjang apa?', { tulis: 'Yang diukur list yang dibaca, bukan `tulis`.', i: 'Yang diukur list yang dibaca, bukan `i`.', range: '`range` bukan list yang diminta.' }],
   ')',
 ];
 const range: Link = ['range', 'Pembuat deret angka posisi?', { len: '`len(arr)` satu angka, tidak bisa ditelusuri.', arr: '`arr` bukan fungsi: error.', int: '`int` tidak membuat deret.' }];

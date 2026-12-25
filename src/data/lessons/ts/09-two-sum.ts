@@ -89,7 +89,7 @@ function preHardSteps() {
   return Object.fromEntries(Object.entries(steps).filter(([id]) => ![open, key, close].includes(id)));
 }
 
-const { read, test, change } = js.practice!;
+const { read, test, change } = js.practice;
 const [values, negative] = change;
 const [twins, apart] = js.siblings;
 

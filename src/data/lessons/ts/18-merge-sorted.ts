@@ -109,10 +109,10 @@ const lesson: AlgorithmLesson = {
     ),
   },
   practice: {
-    ...js.practice!,
+    ...js.practice,
     test: [
-      { ...js.practice!.test[0], blank: slotOf(main, 'return hasil.concat(a.slice(i), b.slice(j))') },
-      { ...js.practice!.test[1], blank: slotOf(main, 'while (i < a.length && j < b.length)') },
+      { ...js.practice.test[0], blank: slotOf(main, 'return hasil.concat(a.slice(i), b.slice(j))') },
+      { ...js.practice.test[1], blank: slotOf(main, 'while (i < a.length && j < b.length)') },
     ],
   },
   siblings: [

@@ -4,11 +4,11 @@ import { evaluateHardCodeSync } from '../../../engine/hardEvaluator';
 import { pythonEvaluator } from '../../../engine/python';
 import type { Evaluate } from '../../../engine/serve';
 import { tsEvaluator } from '../../../engine/typescript';
-import type { Lang } from '../../../types/curriculum';
+import { LANGS, type Lang } from '../../../types/curriculum';
 import { LESSONS } from '../index';
 
-/** Every lesson in every language it has. */
-export const CASES = LESSONS.flatMap((l) => (['js', ...(l.langs ?? [])] as Lang[]).map((lang): [id: string, lang: Lang] => [l.id, lang]));
+/** Every lesson in every language. */
+export const CASES = LESSONS.flatMap((l) => (Object.keys(LANGS) as Lang[]).map((lang): [id: string, lang: Lang] => [l.id, lang]));
 
 const loaded = new Map<Lang, Promise<Evaluate>>();
 let python: ReturnType<typeof loadPyodide> | undefined;

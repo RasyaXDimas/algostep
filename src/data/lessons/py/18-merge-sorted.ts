@@ -35,7 +35,7 @@ const plusOne = (name: string): Link[] => [
 const and: Link = ['and', 'Gabungkan dua syarat.', { or: 'Cukup satu benar, lalu list yang habis ikut dibaca.', '&&': '`&&` bukan kata Python.', not: '`not` tidak bisa menggabungkan dua syarat.' }];
 
 const ending: Link[] = [
-  ['return', 'Semua sudah siap. Serahkan hasilnya dengan?', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }],
+  ['return', 'Semua sudah siap. Serahkan hasilnya dengan?', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }],
   ['hasil', 'Apa yang diserahkan lebih dulu?', { a: '`a` saja tidak berisi angka `b`.', b: '`b` saja tidak berisi angka `a`.', len: '`len` bukan list hasil.' }],
 ];
 
@@ -126,7 +126,7 @@ const insertRest: Link[] = [
   ')',
   NL,
   leave('Angka ini sudah masuk. Lalu?', { posisi: '`posisi` disiapkan lagi oleh putaran berikutnya.', return: 'Kalau `return` di dalam loop, hanya satu angka `b` yang masuk.', else: 'Tidak ada syarat yang perlu dibalas.' }),
-  ['return', 'Semua angka `b` sudah masuk. Serahkan dengan?', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }],
+  ['return', 'Semua angka `b` sudah masuk. Serahkan dengan?', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop, jadi error.', yield: '`yield` tidak menyerahkan list jadi.' }],
   ['hasil', 'Apa yang diserahkan?', { a: '`a` tidak berisi angka `b`.', b: '`b` tidak berisi angka `a`.', len: '`len` bukan list hasil.' }],
 ];
 
@@ -453,7 +453,7 @@ const lesson: AlgorithmLesson = {
   },
   practice: {
     read: {
-      ...js.practice!.read,
+      ...js.practice.read,
       purpose: slot('`i` dipakai untuk menyimpan apa?', 'Posisi angka `a` berikutnya yang belum diambil', {
         'Angka terkecil di `a`': '`i` menyimpan posisi. Angkanya dibaca lewat `a[i]`.',
         'Banyaknya angka di `hasil`': '`i` hanya naik saat angka diambil dari `a`, angka dari `b` tidak dihitung.',
@@ -461,13 +461,13 @@ const lesson: AlgorithmLesson = {
       frameLines: [[2, 3, 4], [5, 6, 9, 10, 11], [5, 6, 7, 8], [5, 6, 7, 8], [5, 6, 9, 10, 11], [5, 12]],
     },
     test: [
-      { ...js.practice!.test[0], option: 'return hasil + a[i:]' },
-      { ...js.practice!.test[1], option: 'if i < len(a) and j < len(b)' },
+      { ...js.practice.test[0], option: 'return hasil + a[i:]' },
+      { ...js.practice.test[1], option: 'if i < len(a) and j < len(b)' },
     ],
     change: [
       {
         request: 'Kedua list sekarang urut dari besar ke kecil, dan hasilnya juga begitu. Contoh: `[9, 4]` dan `[6]` → `[9, 6, 4]`.',
-        tests: js.practice!.change[0].tests,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 6,
@@ -486,12 +486,12 @@ const lesson: AlgorithmLesson = {
         alsoOk: {
           12: 'Bisa juga di sini, tapi dengan `sorted` perulangan di atasnya jadi tidak berguna.',
         },
-        missed: js.practice!.change[0].missed,
+        missed: js.practice.change[0].missed,
         why: 'Di depan sekarang ada angka terbesar, jadi yang diambil harus yang lebih besar. Sisanya sudah urut turun dan tinggal disambung.',
       },
       {
         request: 'Kedua list masih urut naik, tetapi hasilnya sekarang diminta urut dari besar ke kecil. Contoh: `[1, 4]` dan `[2]` → `[4, 2, 1]`.',
-        tests: js.practice!.change[1].tests,
+        tests: js.practice.change[1].tests,
         edits: [
           {
             line: 12,
@@ -510,7 +510,7 @@ const lesson: AlgorithmLesson = {
           7: 'Bisa juga di sini, tapi baris 10 dan baris `return` juga harus ikut diganti.',
           10: 'Bisa juga di sini, tapi baris 7 dan baris `return` juga harus ikut diganti.',
         },
-        missed: js.practice!.change[1].missed,
+        missed: js.practice.change[1].missed,
         why: 'Gabungkan seperti biasa, lalu balik seluruh hasilnya. `[::-1]` membuat salinan yang terbalik, dipasang sesudah sisanya disambung.',
       },
     ],

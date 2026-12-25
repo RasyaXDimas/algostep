@@ -39,7 +39,7 @@ const line = (stage: GuidedStage) => typed(stage, { [HEADER]: TYPED }, {}, { 'co
 
 const { easy, medium, advanced, challenge, prehard, hard } = js.tiers;
 const main = line(challenge);
-const { read, test, change } = js.practice!;
+const { read, test, change } = js.practice;
 const [common, single] = js.siblings;
 
 const lesson: AlgorithmLesson = {

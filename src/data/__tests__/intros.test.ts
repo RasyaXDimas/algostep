@@ -21,7 +21,7 @@ it.each(LESSONS.map((l) => l.id))('%s is explained in words and pictures', async
   const [run] = evaluateHardCodeSync(sample, lesson.fnName, [{ label: id, args, expected: result }]).results;
   if (!run.passed) problems.push(`result is really ${JSON.stringify(run.actual)}`);
   const same = (other?: unknown[]) => JSON.stringify(other) === JSON.stringify(args);
-  if (same(lesson.practice?.read.args)) problems.push('args give away the guess in Baca');
+  if (same(lesson.practice.read.args)) problems.push('args give away the guess in Baca');
   if (hiddenTests.some((t) => same(t.args))) problems.push('args are a hidden test');
 
   const check = (what: keyof typeof MAX, text: string) => {

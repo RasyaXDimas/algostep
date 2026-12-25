@@ -120,7 +120,7 @@ const answerRest: Link[] = [
 const noPrint = { id: 'print', pattern: /\bprint\s*\(/, message: 'Yang dinilai adalah hasil `return`, bukan yang dicetak `print`.', severity: 'warn' as const };
 const emptyList = <T extends { label: string }>(tests: T[]) => tests.map((t) => (t.label === 'Array kosong' ? { ...t, label: 'List kosong' } : t));
 
-const { read, test, change } = js.practice!;
+const { read, test, change } = js.practice;
 const [yesNo, byId] = change;
 
 const lesson: AlgorithmLesson = {

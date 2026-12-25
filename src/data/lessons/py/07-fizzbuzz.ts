@@ -98,7 +98,7 @@ const steps = pyChain([
   ]),
   leave('Cabang terakhir sudah lengkap. Lalu?', { return: 'Kalau `return` ditulis di dalam cabang ini, loop berhenti di angka biasa pertama.', hasil: 'Satu angka cukup disimpan satu kali.', else: 'Cabang sisanya sudah ada.' }),
   leave('Masih di dalam loop. Setelah semua cabang, apa lagi yang dikerjakan untuk satu angka?', { return: 'Kalau `return` ditulis di dalam loop, hanya angka pertama yang diproses.', i: '`for` sudah menggerakkan `i`.', break: '`break` menghentikan loop di angka pertama.' }),
-  ['return', 'Serahkan hasil ke pemanggil.', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop.', yield: '`yield` memberi hasil satu per satu, bukan satu list.' }],
+  ['return', 'Serahkan hasil ke pemanggil.', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop.', yield: '`yield` memberi hasil satu per satu, bukan satu list.' }],
   ['hasil', 'Nilai yang diserahkan.', { i: '`i` hanya angka terakhir.', n: '`n` hanya batas.', range: '`range` hanya pembuat deret.' }],
 ]);
 
@@ -346,7 +346,7 @@ const lesson: AlgorithmLesson = {
             ')',
           ], 'Putaran ini selesai dihitung. List mana yang diisi?', { n: '`n` hanya angka batas.' }),
           leave('Angka ini sudah tersimpan. Apa lagi yang dikerjakan di dalam loop?', { return: 'Kalau `return` ditulis di dalam loop, hanya angka pertama yang diproses.', label: 'Teksnya sudah disimpan.', i: '`for` sudah menggerakkan `i`.' }),
-          ['return', 'Serahkan hasil ke pemanggil.', { print: 'Pemanggil akan menerima `None`.', break: 'Sudah di luar loop.', yield: '`yield` memberi hasil satu per satu, bukan satu list.' }],
+          ['return', 'Serahkan hasil ke pemanggil.', { print: '`print` hanya mencetak, tidak menyerahkan hasil.', break: 'Sudah di luar loop.', yield: '`yield` memberi hasil satu per satu, bukan satu list.' }],
           ['hasil', 'Nilai yang diserahkan.', { i: '`i` hanya angka terakhir.', n: '`n` hanya batas.', label: '`label` hanya teks untuk angka terakhir.' }],
         ],
         pyChain,
@@ -472,18 +472,18 @@ const lesson: AlgorithmLesson = {
   practice: {
     read: {
       args: [5],
-      predict: js.practice!.read.predict,
-      purpose: js.practice!.read.purpose,
+      predict: js.practice.read.predict,
+      purpose: js.practice.read.purpose,
       frameLines: [[2], [3, 4, 6, 8, 10, 11], [3, 4, 6, 8, 10, 11], [3, 4, 6, 7], [3, 4, 6, 8, 10, 11], [3, 4, 6, 8, 9, 12]],
     },
     test: [
-      { ...js.practice!.test[0], blank: 2, option: 'if i % 3 == 0' },
-      { ...js.practice!.test[1], blank: 4, option: 'elif i / 5 == 0' },
+      { ...js.practice.test[0], blank: 2, option: 'if i % 3 == 0' },
+      { ...js.practice.test[1], blank: 4, option: 'elif i / 5 == 0' },
     ],
     change: [
       {
         request: '`Buzz` sekarang untuk kelipatan 4, bukan 5. `FizzBuzz` tetap untuk angka yang dapat `Fizz` dan `Buzz` sekaligus.',
-        tests: js.practice!.change[0].tests,
+        tests: js.practice.change[0].tests,
         edits: [
           {
             line: 4,
@@ -512,7 +512,7 @@ const lesson: AlgorithmLesson = {
       },
       {
         request: 'Kalau inputnya `0`, hasilnya harus list kosong.',
-        tests: js.practice!.change[1].tests,
+        tests: js.practice.change[1].tests,
         edits: [],
         lineHints: {
           2: 'List ini memang mulai kosong. Kalau perulangan tidak jalan, ia tetap kosong.',

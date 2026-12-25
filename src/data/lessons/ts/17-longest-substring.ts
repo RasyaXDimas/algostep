@@ -46,7 +46,7 @@ const { easy, medium, advanced, challenge, prehard, hard } = js.tiers;
 const askParam = { [HEADER]: 'function substringUnik(str: {{masukan}}): number {' };
 const main: GuidedStage = typed(challenge, { [HEADER]: TYPED, 'const jendela = new Set()': '{{jendelaBaru}}' }, { jendelaBaru: windowLine });
 
-const { read, test, change } = js.practice!;
+const { read, test, change } = js.practice;
 const [, unique] = change;
 const [shortest, average] = js.siblings;
 

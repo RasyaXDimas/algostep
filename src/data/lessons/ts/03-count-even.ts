@@ -41,7 +41,7 @@ const { easy, medium, advanced, challenge, prehard, hard } = js.tiers;
 const askParam = { [HEADER]: 'function hitungGenap(arr: {{masukan}}): number {' };
 const askHolder = { [HEADER]: TYPED, ' count =': ' count: {{penampung}} =' };
 
-const { test } = js.practice!;
+const { test } = js.practice;
 const [digits, jewels] = js.siblings;
 
 const lesson: AlgorithmLesson = {
@@ -64,7 +64,7 @@ const lesson: AlgorithmLesson = {
     challenge: js.altTiers.challenge.map((s) => typed(s, askParam, { masukan: paramType() })),
   },
   practice: {
-    ...js.practice!,
+    ...js.practice,
     test: [{ ...test[0], option: 'for (const x of arr.keys())' }, test[1]],
   },
   siblings: [

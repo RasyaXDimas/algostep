@@ -34,7 +34,7 @@ const challenge = (stage: GuidedStage) => typed(stage, { [HEADER]: TYPED }, {}, 
 
 const { prehard, hard } = js.tiers;
 const main = challenge(js.tiers.challenge);
-const { read, test, change } = js.practice!;
+const { read, test, change } = js.practice;
 const [grade, leap] = js.siblings;
 
 const lesson: AlgorithmLesson = {
