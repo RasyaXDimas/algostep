@@ -119,7 +119,8 @@ export function useProgress(): Progress {
     const onVisible = () => {
       if (document.visibilityState === 'visible') void syncNow();
     };
-    void syncNow();
+    if (now.current.account) void syncNow();
+    else void resume();
     window.addEventListener('storage', onStorage);
     window.addEventListener('online', syncNow);
     document.addEventListener('visibilitychange', onVisible);
@@ -141,10 +142,8 @@ export function useProgress(): Progress {
     }
   };
 
-  const signIn: Progress['signIn'] = async (path, body) => {
-    const { status, data } = await post(path, body);
-    const account = data?.username;
-    if (status !== 200 || typeof account !== 'string') return refusal(status);
+  /** From here on this device belongs to the account. */
+  const enter = (account: string) => {
     const guest = loadAttempts();
     // What is on screen may be missing in a full or blocked storage. Someone else's log stays with its owner.
     const shown = [null, account].includes(now.current.account) ? now.current.attempts : [];
@@ -155,6 +154,18 @@ export function useProgress(): Progress {
     saveAccount(null); // writing the same name again would tell the other tabs nothing
     saveAccount(account);
     switchTo({ account, attempts, sync: 'idle', admin: false });
+  };
+
+  /** The cookie can outlive the data of this site; whoever did not sign out should not have to sign in again. */
+  const resume = async () => {
+    const { data } = await post('me', {});
+    if (typeof data?.username === 'string' && !now.current.account) enter(data.username);
+  };
+
+  const signIn: Progress['signIn'] = async (path, body) => {
+    const { status, data } = await post(path, body);
+    if (status !== 200 || typeof data?.username !== 'string') return refusal(status);
+    enter(data.username);
     return null;
   };
 

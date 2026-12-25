@@ -69,6 +69,7 @@ const fakeFetch = vi.fn(async (path: string, init: RequestInit): Promise<Respons
     session = null;
     return json(200, {});
   }
+  if (path === '/api/me') return json(200, { username: session });
   if (session !== body.username) return json(401, { error: 'signed_out' });
   mostSyncing = Math.max(mostSyncing, ++syncing);
   await hold;
@@ -132,7 +133,7 @@ const expectLocked = (title = 'Masuk ke AlgoStep') => {
 };
 
 describe('without an account', () => {
-  it('every address asks to sign in, and nothing is sent', async () => {
+  it('every address asks to sign in, and the server is only asked who this is', async () => {
     open('#/');
     for (const hash of ['#/', '#/sum-to-n/easy', '#/two-sum/hard/k-diff-pair', '#/two-sum/ulasan', '#/nope', ACCOUNT_HREF]) {
       await goTo(hash);
@@ -143,7 +144,27 @@ describe('without an account', () => {
       window.dispatchEvent(new Event('online'));
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    expect(fakeFetch).not.toHaveBeenCalled();
+    expect(new Set(sent.map((r) => r.path))).toEqual(new Set(['/api/me']));
+  });
+
+  it('a device that signed in before stays signed in, also when the browser dropped the data of this site', async () => {
+    session = 'rasya'; // the cookie outlives it
+    logs.set('rasya', [attempt(1), attempt(2)]);
+    open('#/sum-to-n/easy');
+    expect(await screen.findByRole('button', { name: 'selesaikan' })).toBeTruthy();
+    await waitFor(() => expect(times(loadAttempts('rasya'))).toEqual([1, 2]));
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('rasya');
+    expect(sent.some((r) => r.path === '/api/login')).toBe(false);
+  });
+
+  it('signing out holds, also after opening the app again', async () => {
+    openSignedIn('rasya', [], ACCOUNT_HREF);
+    await synced();
+    await press('Keluar');
+    cleanup();
+    open('#/');
+    await act(async () => {});
+    expectLocked();
   });
 
   it('a link to a lesson opens that lesson after signing in', async () => {
@@ -322,7 +343,7 @@ describe('signing in', () => {
     expect(field.getAttribute('type')).toBe('text');
     await press('Sembunyikan kata sandi');
     expect(field.getAttribute('type')).toBe('password');
-    expect(fakeFetch).not.toHaveBeenCalled();
+    expect(sent.some((r) => r.path === '/api/login')).toBe(false);
   });
 });
 

@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-const SESSION = 365 * DAY;
+const SESSION = 365 * DAY; // without use; see renew()
 const INVITE = 7 * DAY;
 const COOKIE = '__Host-algostep';
 const COOKIE_RULES = 'Path=/; HttpOnly; Secure; SameSite=Lax';
@@ -198,8 +198,8 @@ export function createApi(dbPath: string): Server {
   // Only the web server in front can reach this port, and it always sets x-real-ip itself.
   const addressOf = (req: IncomingMessage) => visitorOf(String(req.headers['x-real-ip'] ?? req.socket.remoteAddress));
 
-  const tokenHash = (req: IncomingMessage) =>
-    sha256(req.headers.cookie?.split('; ').find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1) ?? '');
+  const tokenOf = (req: IncomingMessage) => req.headers.cookie?.split('; ').find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1) ?? '';
+  const tokenHash = (req: IncomingMessage) => sha256(tokenOf(req));
 
   interface User {
     id: number;
@@ -207,13 +207,31 @@ export function createApi(dbPath: string): Server {
     admin: number;
   }
 
-  function signedIn(req: IncomingMessage): User {
-    const user = db
+  function sessionUser(req: IncomingMessage): User | undefined {
+    return db
       .prepare('SELECT id, username, admin FROM sessions JOIN users ON id = user_id WHERE token_hash = ? AND expires_at > ?')
-      .get(tokenHash(req), Date.now());
-    if (!user) throw new Refused(401, 'signed_out');
-    return user as unknown as User;
+      .get(tokenHash(req), Date.now()) as unknown as User | undefined;
   }
+
+  function signedIn(req: IncomingMessage): User {
+    const user = sessionUser(req);
+    if (!user) throw new Refused(401, 'signed_out');
+    return user;
+  }
+
+  const sessionCookie = (token: string) => `${COOKIE}=${token}; ${COOKIE_RULES}; Max-Age=${SESSION / 1000}`;
+
+  /** A device stays signed in for as long as it is used: its year starts again, at most once a month. */
+  function renew(req: IncomingMessage): string | undefined {
+    const until = Date.now() + SESSION;
+    const { changes } = db
+      .prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ? AND expires_at < ?')
+      .run(until, tokenHash(req), until - 30 * DAY);
+    return changes ? sessionCookie(tokenOf(req)) : undefined;
+  }
+
+  /** For a browser that dropped the data of this site but kept the cookie, as Safari does after a week without a visit. */
+  const me = (req: IncomingMessage): Reply => ({ status: 200, body: { username: sessionUser(req)?.username ?? null } });
 
   function startSession({ id, username }: User): Reply {
     const token = randomBytes(32).toString('base64url');
@@ -224,7 +242,7 @@ export function createApi(dbPath: string): Server {
       `DELETE FROM sessions WHERE user_id = ?1 AND rowid NOT IN
         (SELECT rowid FROM sessions WHERE user_id = ?1 ORDER BY expires_at DESC, rowid DESC LIMIT ${MAX_SESSIONS})`,
     ).run(id);
-    return { status: 200, body: { username }, cookie: `${COOKIE}=${token}; ${COOKIE_RULES}; Max-Age=${SESSION / 1000}` };
+    return { status: 200, body: { username }, cookie: sessionCookie(token) };
   }
 
   /** For admins: a link for someone new, or for someone who forgot the password. There is no other way to get an account. */
@@ -329,7 +347,7 @@ export function createApi(dbPath: string): Server {
       throw error;
     }
     const rows = db.prepare('SELECT body FROM attempts WHERE user_id = ? ORDER BY at, id').all(user.id);
-    return { status: 200, body: { attempts: rows.map((row) => JSON.parse(row.body as string)), admin: user.admin === 1 } };
+    return { status: 200, body: { attempts: rows.map((row) => JSON.parse(row.body as string)), admin: user.admin === 1 }, cookie: renew(req) };
   }
 
   const routes: Record<string, (req: IncomingMessage, res: ServerResponse) => Reply | Promise<Reply>> = {
@@ -337,6 +355,7 @@ export function createApi(dbPath: string): Server {
     'POST /api/claim': claim,
     'POST /api/login': login,
     'POST /api/logout': logout,
+    'POST /api/me': me,
     'POST /api/sync': sync,
   };
 

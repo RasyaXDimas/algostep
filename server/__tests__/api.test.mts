@@ -218,10 +218,30 @@ it('syncs only for the owner of the session', async () => {
   expect(await sync(cookie, 'rani', [])).toMatchObject(refused);
 });
 
-it('ends a session after a year', async () => {
+it('keeps a device signed in while it is used, and ends the session after a year without use', async () => {
   const { cookie } = await signUp('rani');
-  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 366 * 24 * 60 * 60 * 1000 });
+  const start = Date.now();
+  const after = (days: number) => vi.useFakeTimers({ toFake: ['Date'], now: start + days * 24 * 60 * 60 * 1000 });
+  after(20);
+  expect((await sync(cookie, 'rani', [])).setCookie).toBe(''); // renewed at most once a month
+  for (const day of [300, 600]) {
+    after(day);
+    const answer = await sync(cookie, 'rani', []);
+    expect(answer.status).toBe(200);
+    expect(answer.cookie).toBe(cookie);
+    expect(answer.setCookie).toBe(`${cookie}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`);
+  }
+  after(966);
   expect((await sync(cookie, 'rani', [])).status).toBe(401);
+});
+
+it('tells a browser that lost its own data who is signed in, until the session ends', async () => {
+  const me = (cookie = '') => post('me', {}, { cookie });
+  expect(await me()).toMatchObject({ status: 200, body: { username: null }, setCookie: '' });
+  const { cookie } = await signUp('rani');
+  expect(await me(cookie)).toMatchObject({ status: 200, body: { username: 'rani' } });
+  await post('logout', {}, { cookie });
+  expect(await me(cookie)).toMatchObject({ status: 200, body: { username: null }, setCookie: '' });
 });
 
 it('ignores entries above 5000 per user', async () => {
