@@ -280,6 +280,34 @@ test('each language has its own lessons and progress', async () => {
   expect(screen.getByRole('link', { name: 'Ulas sekarang' }).getAttribute('href')).toBe('#/fizzbuzz/ulasan');
 });
 
+test('Python starts loading in Pre-Hard, stays for Hard, and stops after that', async () => {
+  const log: string[] = [];
+  vi.stubGlobal('Worker', class {
+    constructor() {
+      log.push('mulai');
+    }
+    terminate() {
+      log.push('berhenti');
+    }
+  });
+  try {
+    localStorage.setItem(LOG, JSON.stringify([attempt('fizzbuzz', 'read', 1, { lang: 'py' })]));
+    open('#/py/fizzbuzz/change');
+    await screen.findByRole('button', { name: 'selesaikan' });
+    expect(log).toEqual([]);
+    for (const tier of ['prehard', 'hard']) {
+      await act(async () => void (location.hash = `#/py/fizzbuzz/${tier}`));
+      await screen.findByRole('button', { name: 'selesaikan' });
+      expect(log).toEqual(['mulai']);
+    }
+    await act(async () => void (location.hash = '#/'));
+    await screen.findByRole('navigation', { name: 'Daftar soal' });
+    expect(log).toEqual(['mulai', 'berhenti']);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test('a lesson that cannot load says so instead of spinning', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await act(async () => void open('#/climbing-stairs/easy'));
