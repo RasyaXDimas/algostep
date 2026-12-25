@@ -1,7 +1,7 @@
 import type { AlgorithmLesson, AtomicStep, TraceFrame } from '../../types/curriculum';
 import { addPath, codeLines, slot } from './helpers';
 
-const mission = 'Lengkapi `cariIndeks(arr, target)`: kembalikan posisi pertama `target`, atau `-1` jika tidak ada.';
+const mission = 'Kembalikan posisi pertama `target` di `arr`, atau `-1` jika tidak ada.';
 const array = [9, 4, 7, 2, 6];
 
 const trace: TraceFrame[] = [
@@ -521,6 +521,103 @@ const lesson: AlgorithmLesson = {
       ],
       trace: posisiTrace,
     }],
+  },
+  practice: {
+    read: {
+      args: [array, 2],
+      predict: { answer: 3, wrong: [4, 2] },
+      purpose: slot('`i` dipakai untuk menyimpan apa?', 'Posisi yang sedang diperiksa', {
+        'Angka yang sedang diperiksa': 'Angkanya diambil dengan `arr[i]`. `i` hanya posisinya.',
+        'Angka yang sedang dicari': 'Angka yang dicari ada di `target`.',
+      }),
+      frameLines: [[1], [2, 3], [2, 3], [2, 3], [2, 3, 4]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 1,
+        option: 'i < arr.length - 1',
+        inputs: [
+          { args: [[5, 3, 9], 3], got: 1, expected: 1 },
+          { args: [[5, 3, 9], 9], got: -1, expected: 2 },
+          { args: [[5, 3, 9], 4], got: -1, expected: -1 },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 3,
+        option: 'if (i === target)',
+        inputs: [
+          { args: [[0, 1, 2, 3], 2], got: 2, expected: 2 },
+          { args: [[3, 1, 2], 3], got: -1, expected: 0 },
+          { args: [[2, 1, 0], 1], got: 1, expected: 1 },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Sekarang cukup jawab ada atau tidak: `true` kalau `target` ketemu, `false` kalau tidak.',
+        tests: [
+          { args: [[4, 8], 8], expected: true },
+          { args: [[7, 1], 7], expected: true },
+          { args: [[1, 2], 5], expected: false },
+          { args: [[], 3], expected: false },
+        ],
+        edits: [
+          {
+            line: 4,
+            answer: 'return true;',
+            wrongHints: {
+              'return false;': 'Angka yang ketemu malah dijawab `false`.',
+              'return target;': 'Yang keluar angka yang dicari, bukan `true`.',
+            },
+          },
+          {
+            line: 7,
+            answer: 'return false;',
+            wrongHints: {
+              'return true;': 'Angka yang tidak ada malah dijawab `true`.',
+              'return 0;': '`0` itu angka, bukan `false`.',
+            },
+          },
+        ],
+        lineHints: {
+          2: 'Daftarnya tetap ditelusuri satu per satu sampai habis.',
+          3: 'Cara mencocokkan tidak berubah. Yang berubah: apa yang dijawab.',
+        },
+        missed: 'Coba angka yang ada di daftar, lalu angka yang tidak ada. Keduanya harus `true` atau `false`.',
+        why: 'Fungsi ini punya dua tempat keluar: saat ketemu dan saat semua sudah diperiksa. Keduanya harus diganti.',
+      },
+      {
+        request: 'Isi array sekarang object ber-`id`, misalnya `{ id: 7 }`. `target` adalah `id` yang dicari, jawabannya tetap posisi.',
+        tests: [
+          { args: [[{ id: 5 }, { id: 9 }], 9], expected: 1 },
+          { args: [[{ id: 3 }, { id: 1 }], 3], expected: 0 },
+          { args: [[{ id: 2 }], 7], expected: -1 },
+          { args: [[{ id: 1 }, { id: 0 }], 0], expected: 1 },
+        ],
+        edits: [
+          {
+            line: 3,
+            answer: 'if (arr[i].id === target) {',
+            wrongHints: {
+              'if (arr[i] === target.id) {': '`target` sudah berupa angka, tidak punya `.id`. Tidak ada yang cocok.',
+              'if (arr.id === target) {': '`arr` itu seluruh array, tidak punya `id`. Tidak ada yang cocok.',
+            },
+          },
+        ],
+        lineHints: {
+          1: 'Masukannya tetap dua: daftar dan `id` yang dicari.',
+          4: 'Yang diminta tetap posisinya, dan posisi itu ada di `i`.',
+        },
+        alsoOk: {
+          2: 'Bisa juga di sini, tapi cukup cara mencocokkannya saja yang diubah.',
+          7: 'Bisa juga di sini, tapi perulangannya jadi tidak pernah menemukan apa pun.',
+        },
+        missed: 'Coba cari `id` yang ada di daftar. Apakah posisinya sudah keluar?',
+        why: 'Tiap isi sekarang object, jadi yang dibandingkan `id` miliknya, bukan seluruh object.',
+      },
+    ],
   },
   siblings: [
     {

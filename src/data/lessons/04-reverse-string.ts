@@ -516,6 +516,97 @@ const lesson: AlgorithmLesson = {
       trace: forwardTrace,
     }],
   },
+  practice: {
+    read: {
+      args: ['abc'],
+      predict: { answer: 'cba', wrong: ['abc', 'cb'] },
+      purpose: slot('`hasil` dipakai untuk menyimpan apa?', 'Huruf yang sudah disusun terbalik', {
+        'Posisi huruf yang sedang dibaca': 'Posisi ada di `i`. `hasil` berisi teks.',
+        'Salinan utuh teks aslinya': '`hasil` mulai kosong, lalu diisi dari huruf paling belakang.',
+      }),
+      frameLines: [[2], [3, 4], [3, 4], [3, 4], [3, 6]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 4,
+        option: 'hasil = str[i] + hasil',
+        inputs: [
+          { args: ['katak'], got: 'katak', expected: 'katak' },
+          { args: ['kata'], got: 'kata', expected: 'atak' },
+          { args: ['ana'], got: 'ana', expected: 'ana' },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 3,
+        option: 'i -= 2',
+        inputs: [
+          { args: ['a'], got: 'a', expected: 'a' },
+          { args: ['7'], got: '7', expected: '7' },
+          { args: ['aa'], got: 'a', expected: 'aa' },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Tiap huruf sekarang muncul dua kali, tetap dengan urutan terbalik: `abc` → `ccbbaa`.',
+        tests: [
+          { args: ['abc'], expected: 'ccbbaa' },
+          { args: ['aB'], expected: 'BBaa' },
+          { args: [''], expected: '' },
+          { args: ['a b'], expected: 'bb  aa' },
+        ],
+        edits: [
+          {
+            line: 4,
+            answer: 'hasil += str[i] + str[i];',
+            wrongHints: {
+              'hasil = str[i] + str[i];': 'Isi lama tertimpa: yang tersisa hanya huruf terakhir yang dibaca, dua kali.',
+              'hasil += str[i] + hasil;': 'Yang ikut disalin seluruh `hasil`, bukan huruf yang sedang dibaca.',
+            },
+          },
+        ],
+        lineHints: {
+          1: 'Yang masuk tetap satu teks yang sama. Yang berubah cuma hasilnya.',
+          2: '`hasil` tetap mulai kosong. Belum ada huruf yang perlu digandakan.',
+        },
+        alsoOk: {
+          3: 'Bisa juga di sini kalau arah bacanya ikut dibalik, tapi baris yang menyambungkan huruf tetap harus berubah.',
+          6: 'Bisa juga di sini, tapi lebih mudah menggandakan tiap huruf saat disambungkan.',
+        },
+        missed: 'Coba `"abc"`. Apakah hasilnya `ccbbaa`, bukan `cbacba`?',
+        why: 'Cukup sambungkan huruf yang sedang dibaca dua kali. Arah perulangannya tetap.',
+      },
+      {
+        request: 'Hasilnya sekarang diawali tanda `>`, juga kalau teksnya kosong: `abc` → `>cba`, teks kosong → `>`.',
+        tests: [
+          { args: ['abc'], expected: '>cba' },
+          { args: [''], expected: '>' },
+          { args: ['ok'], expected: '>ko' },
+        ],
+        edits: [
+          {
+            line: 2,
+            answer: "let hasil = '>';",
+            wrongHints: {
+              "let hasil = str + '>';": 'Teks asli ikut muncul di depan tanda `>`.',
+              "let hasil = '> ';": 'Ada spasi yang tidak diminta: `> cba`.',
+            },
+          },
+        ],
+        lineHints: {
+          3: 'Huruf yang dibaca tetap sama. Untuk teks kosong, perulangan ini tidak jalan sama sekali.',
+          4: 'Untuk teks kosong baris ini tidak pernah jalan, padahal `>` tetap harus muncul.',
+        },
+        alsoOk: {
+          6: 'Bisa juga di sini, tapi tanda itu bisa dipasang sejak `hasil` dibuat.',
+        },
+        missed: 'Coba teks kosong. Apakah tanda `>` tetap muncul?',
+        why: '`hasil` boleh mulai dengan isi. Huruf-huruf berikutnya disambungkan di belakang tanda itu.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'reverse-words',
