@@ -3,7 +3,9 @@ import { hasPractice, LESSONS, loadLesson } from '../index';
 import { stageCode } from '../helpers';
 import type { Evaluate } from '../../../engine/serve';
 import { outputAt } from '../../../engine/traceQuiz';
+import { showValue } from '../../../lib/show';
 import type { AlgorithmLesson, ChangeEdit, ChangeTask } from '../../../types/curriculum';
+import { ALTERNATIVES } from './alternatives';
 import { CASES, engineOf } from './languages';
 
 // What no test can see: a second valid place for a change. That is checked by hand for every task.
@@ -12,46 +14,8 @@ const json = (v: unknown) => JSON.stringify(v);
 /** Lines a learner can tap: anything with a letter or digit. */
 const tappable = (line: string | undefined) => line !== undefined && /[A-Za-z0-9]/.test(line);
 
-/** Other full solutions, per lesson (after `py/` or `ts/` in those languages) and Ubah task. Every `alsoOk` line of these lessons must appear in one. */
-const ALTERNATIVES: Record<string, Pick<ChangeEdit, 'line' | 'answer'>[][][]> = {
-  'valid-parentheses': [
-    [[{ line: 5, answer: "if (c in pasangan || c === '<') {" }, { line: 6, answer: "tumpukan.push(c === '<' ? '>' : pasangan[c]);" }]],
-    [],
-  ],
-  'longest-substring': [
-    [],
-    [
-      [{ line: 6, answer: 'while (jendela.has(str[kanan])) { return false;' }, { line: 13, answer: 'return true;' }],
-      [{ line: 7, answer: 'return false;' }, { line: 13, answer: 'return true;' }],
-      [{ line: 8, answer: 'return false;' }, { line: 13, answer: 'return true;' }],
-      [{ line: 11, answer: 'if (kiri > 0) return false;' }, { line: 13, answer: 'return true;' }],
-    ],
-  ],
-  'py/valid-parentheses': [
-    [[{ line: 5, answer: "if c in pasangan or c == '<':" }, { line: 6, answer: "tumpukan.append('>' if c == '<' else pasangan[c])" }]],
-    [],
-  ],
-  'py/longest-substring': [
-    [],
-    [
-      [{ line: 7, answer: 'return False' }, { line: 11, answer: 'return True' }],
-      [{ line: 8, answer: 'return False' }, { line: 11, answer: 'return True' }],
-      [{ line: 10, answer: 'if kiri > 0: return False' }, { line: 11, answer: 'return True' }],
-    ],
-  ],
-  'ts/valid-parentheses': [
-    [[{ line: 5, answer: "if (c in pasangan || c === '<') {" }, { line: 6, answer: "tumpukan.push(c === '<' ? '>' : pasangan[c]);" }]],
-    [],
-  ],
-  'ts/longest-substring': [
-    [],
-    [6, 7, 8, 11].map((line) => [
-      { line: 1, answer: 'function substringUnik(str: string): boolean {' },
-      { line, answer: `${{ 6: 'while (jendela.has(str[kanan])) { ', 11: 'if (kiri > 0) ' }[line] ?? ''}return false;` },
-      { line: 13, answer: 'return true;' },
-    ]),
-  ],
-};
+/** Answers that are not built from left to right: the result row stays empty until the last step. */
+const AT_ONCE = ['two-sum', 'move-zeroes', 'product-except-self'];
 
 let evaluate: Evaluate;
 function run(code: string, fnName: string, tests: { args: unknown[]; expected: unknown }[]) {
@@ -74,8 +38,10 @@ function checkRead(lesson: AlgorithmLesson, problems: string[]) {
 
   const params = /\(([^)]*)\)/.exec(lines[0])![1].split(',').map((p) => p.split(':')[0].trim());
   args.forEach((arg, i) => {
-    const shown = [trace[0].variables[params[i]], trace[0].array, trace[0].array?.join('')];
-    if (!shown.some((s) => json(s) === json(arg))) problems.push(`read: ${json(arg)} is not the input of the Easy trace`);
+    const text = trace[0].variables[params[i]];
+    const shown = [text, trace[0].array, trace[0].array?.join('')];
+    const flat = (s: string) => s.replace(/\s/g, '');
+    if (!shown.some((s) => json(s) === json(arg)) && !(typeof text === 'string' && flat(text) === flat(showValue(arg, lesson.lang)))) problems.push(`read: ${json(arg)} is not the input of the Easy trace`);
   });
   const [result] = run(code, lesson.fnName, [{ args, expected: predict.answer }]).results;
   if (!result.passed) problems.push(`read: answer ${json(predict.answer)} but the code gives ${result.shown ?? json(result.actual)}`);
@@ -83,7 +49,8 @@ function checkRead(lesson: AlgorithmLesson, problems: string[]) {
   if (Array.isArray(predict.answer)) {
     const filled = trace.map((_, i) => outputAt(predict.answer, trace, i, lesson.lang));
     const grows = filled.every((n, i) => (i === 0 ? n === 0 : n >= filled[i - 1]));
-    if (!grows || filled.at(-2) === 0 || filled.at(-1) !== predict.answer.length) problems.push(`read: the steps show ${json(filled)} of the answer`);
+    const atOnce = AT_ONCE.includes(lesson.id);
+    if (!grows || (filled.at(-2) === 0) !== atOnce || filled.at(-1) !== predict.answer.length) problems.push(`read: the steps show ${json(filled)} of the answer`);
   }
   // A boolean has only one wrong value; anything else gets two.
   const boolean = typeof predict.answer === 'boolean';
@@ -178,6 +145,8 @@ describe.each(CASES)('%s %s practice', (id, lang) => {
     const problems: string[] = [];
     checkRead(lesson, problems);
     checkTest(lesson, problems);
+    // Baca, Uji and Ubah show these missions, so they say what the function does, not what to do in a stage.
+    for (const { mission } of [lesson.tiers.easy, lesson.tiers.challenge]) if (/^(Lengkapi|Susun|Tulis)\b/.test(mission)) problems.push(`mission: "${mission}"`);
     expect(lesson.practice!.change).toHaveLength(2);
     lesson.practice!.change.forEach((task, i) => checkChange(lesson, task, `change ${i}`, problems));
     expect(problems).toEqual([]);
