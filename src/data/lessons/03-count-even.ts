@@ -611,6 +611,99 @@ const lesson: AlgorithmLesson = {
       trace: indexTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [arr],
+      predict: { answer: 2, wrong: [1, 6] },
+      purpose: slot('`count` dipakai untuk menyimpan apa?', 'Banyaknya angka genap yang sudah ditemukan', {
+        'Angka genap yang terakhir ditemukan': '`count++` hanya menambah satu, angkanya tidak disimpan.',
+        'Angka yang sedang diperiksa': 'Angka yang sedang diperiksa ada di `x`.',
+      }),
+      frameLines: [[2], [3, 4], [3, 4, 5], [3, 4], [3, 4, 5], [8]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 1,
+        option: 'for (const x in arr)',
+        inputs: [
+          { args: [[1, 2, 3, 4]], got: 2, expected: 2 },
+          { args: [[2, 4, 6]], got: 2, expected: 3 },
+          { args: [[7, 8]], got: 1, expected: 1 },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 2,
+        option: 'if (x % 2 === 1)',
+        inputs: [
+          { args: [[1, 2, 3, 4]], got: 2, expected: 2 },
+          { args: [[2, 4, 7]], got: 1, expected: 2 },
+          { args: [[5, 8]], got: 1, expected: 1 },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Sekarang jumlahkan angka genapnya, bukan dihitung banyaknya: `[2, 3, 4]` → 6.',
+        tests: [
+          { args: [[2, 3, 4]], expected: 6 },
+          { args: [[1, 3]], expected: 0 },
+          { args: [[2, 4, 6]], expected: 12 },
+          { args: [[-4, 0, 1, 2]], expected: -2 },
+        ],
+        edits: [
+          {
+            line: 5,
+            answer: 'count += x;',
+            wrongHints: {
+              'count += 1;': 'Itu masih menghitung banyaknya, bukan menjumlahkan angkanya.',
+              'count = x;': 'Yang tersisa hanya angka genap terakhir.',
+            },
+          },
+        ],
+        lineHints: {
+          2: 'Jumlah juga dimulai dari `0`.',
+          4: 'Angka yang dipilih tetap angka genap.',
+        },
+        alsoOk: {
+          8: 'Bisa juga di sini, tapi ada cara yang cukup mengganti apa yang ditambahkan.',
+        },
+        missed: 'Coba `[2, 3, 4]`. Apakah hasilnya sudah `6`?',
+        why: 'Cukup yang ditambahkan diganti: dari satu menjadi angkanya sendiri.',
+      },
+      {
+        request: 'Yang dihitung sekarang angka ganjil. Angka negatif tetap boleh ada: `[-3, -2, 5]` → 2.',
+        tests: [
+          { args: [[-3, -2, 5]], expected: 2 },
+          { args: [[1, 2, 3]], expected: 2 },
+          { args: [[2, 4, 0]], expected: 0 },
+          { args: [[-1, -7]], expected: 2 },
+        ],
+        edits: [
+          {
+            line: 4,
+            answer: 'if (x % 2 !== 0) {',
+            wrongHints: {
+              'if (x % 2 === 1) {': 'Sisa `-3 % 2` itu `-1`, jadi ganjil negatif terlewat.',
+              'if (x % 2 === -1) {': 'Hanya ganjil negatif yang terhitung.',
+            },
+          },
+        ],
+        lineHints: {
+          1: 'Yang masuk tetap daftar angka.',
+          3: 'Semua angka tetap perlu diperiksa satu per satu.',
+        },
+        alsoOk: {
+          2: 'Bisa juga mulai dari semua angka lalu dikurangi. Tapi ada cara yang cukup mengganti satu baris.',
+          5: 'Bisa juga di sini, kalau hitungannya dibuat berkurang. Tapi ada cara yang cukup satu baris.',
+          8: 'Bisa juga di sini, tapi ada cara yang langsung memperbaiki syaratnya.',
+        },
+        missed: 'Coba `[-3, -2, 5]`. Apakah `-3` sudah ikut dihitung?',
+        why: 'Ganjil berarti sisa baginya bukan `0`. Itu berlaku juga untuk angka negatif.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'even-digits',

@@ -521,6 +521,104 @@ const lesson: AlgorithmLesson = {
       trace: upWhileTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [3],
+      predict: { answer: 6, wrong: [3, 10] },
+      purpose: slot('`total` dipakai untuk menyimpan apa?', 'Jumlah angka yang sudah ditambahkan', {
+        'Angka yang sedang ditambahkan': 'Angka yang sedang ditambahkan ada di `i`.',
+        'Batas angka terakhir': 'Batas angka terakhir ada di `n`.',
+      }),
+      frameLines: [[2], [3, 4], [3, 4], [3, 4], [3, 6]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 1,
+        option: 'if (n > 0)',
+        inputs: [
+          { args: [1], got: 1, expected: 1 },
+          { args: [3], got: 3, expected: 6 },
+          { args: [0], got: 0, expected: 0 },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 2,
+        option: 'total = n',
+        inputs: [
+          { args: [-3], got: 0, expected: 0 },
+          { args: [1], got: 1, expected: 1 },
+          { args: [4], got: 1, expected: 10 },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Yang dijumlahkan sekarang kuadratnya, yaitu tiap angka dikali dirinya sendiri: `3` → 1 + 4 + 9 = 14.',
+        tests: [
+          { args: [3], expected: 14 },
+          { args: [1], expected: 1 },
+          { args: [4], expected: 30 },
+          { args: [0], expected: 0 },
+        ],
+        edits: [
+          {
+            line: 4,
+            answer: 'total += n * n;',
+            wrongHints: {
+              'total += n * 2;': 'Itu dua kali angkanya, bukan angka dikali dirinya sendiri.',
+              'total = n * n;': '`total` ditimpa terus, yang tersisa hanya kuadrat dari `1`.',
+            },
+          },
+        ],
+        lineHints: {
+          2: 'Penampung tetap mulai dari `0`. Yang berubah: angka yang ditambahkan.',
+          3: 'Angka yang diproses tetap sama, dari `n` sampai `1`.',
+          5: 'Hitung mundurnya tetap satu per satu.',
+          7: 'Yang dikembalikan tetap jumlah di `total`.',
+        },
+        missed: 'Coba `3`. Apakah hasilnya sudah `14`?',
+        why: 'Cukup yang ditambahkan diganti: dari `n` menjadi `n * n`.',
+      },
+      {
+        request: 'Kembalikan daftar angkanya, bukan jumlahnya, mulai dari yang terbesar: `3` → `[3, 2, 1]`, dan `0` → `[]`.',
+        tests: [
+          { args: [3], expected: [3, 2, 1] },
+          { args: [1], expected: [1] },
+          { args: [0], expected: [] },
+          { args: [10], expected: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1] },
+        ],
+        edits: [
+          {
+            line: 2,
+            answer: 'let total = [];',
+            wrongHints: {
+              "let total = '';": 'Penampungnya jadi teks, bukan daftar angka.',
+              'let total = [n];': 'Daftarnya sudah berisi `n` sejak awal, padahal harus kosong.',
+            },
+          },
+          {
+            line: 4,
+            answer: 'total.push(n);',
+            wrongHints: {
+              'total.unshift(n);': '`unshift` menaruh di depan, jadi urutan daftarnya terbalik.',
+              'total = n;': '`total` ditimpa satu angka, yang keluar bukan daftar.',
+            },
+          },
+        ],
+        lineHints: {
+          3: 'Angka yang diproses tetap sama, dari `n` sampai `1`.',
+          5: 'Hitung mundurnya tetap dibutuhkan, urutannya sudah pas.',
+        },
+        alsoOk: {
+          7: 'Bisa juga di sini, tapi ada cara yang tidak perlu membalik daftarnya.',
+        },
+        missed: 'Coba `3`. Apakah yang keluar sudah daftar `[3, 2, 1]`?',
+        why: 'Penampungnya jadi daftar kosong, dan tiap angka dimasukkan ke daftar, bukan dijumlahkan.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'sum-even-to-n',
