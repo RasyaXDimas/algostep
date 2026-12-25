@@ -34,6 +34,8 @@ const solverOf = async (lang: Lang) => {
     const tests = allTests(lesson.tiers.hard);
     // Code that gives wrong results needs no slow type check.
     if (lang === 'ts' && !evaluateHardCodeSync(withoutTypes(code), lesson.fnName, tests).allPassed) return false;
+    // One at a time in Python: a wrong option that loops for ever costs seconds per test, and one failure is enough.
+    if (lang === 'py') return tests.every((t) => evaluate(code, lesson.fnName, [t]).allPassed);
     return evaluate(code, lesson.fnName, tests).allPassed;
   };
 };
@@ -106,8 +108,9 @@ describe.each(CASES)('%s %s', (id, lang) => {
   it.runIf(lang === 'py')('Python text has no JavaScript values in it', async () => {
     const { langNotes: _, intro: __, ...lesson } = await loadLesson(id, lang);
     const texts: string[] = [];
-    JSON.stringify(lesson, (_, value) => {
-      if (typeof value === 'string') texts.push(value);
+    JSON.stringify(lesson, (key, value) => {
+      // LeetCode's own addresses may say "array".
+      if (typeof value === 'string' && key !== 'slug') texts.push(value);
       return value;
     });
     expect(texts.filter((t) => /`(true|false|null|undefined)`|\b([Aa]rray|[Oo]bject)\b/.test(t) && !/JavaScript/.test(t))).toEqual([]);

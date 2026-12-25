@@ -162,7 +162,7 @@ const lesson: AlgorithmLesson = {
         }),
         slot('Baris yang memeriksa apakah pasangannya sudah lewat.', 'if (posisi.has(butuh))', {
           'if (posisi.has(arr[i]))': 'Itu mencari angka yang sama.',
-          'if (posisi.get(butuh))': 'Indeks `0` dianggap salah karena falsy.',
+          'if (posisi.get(butuh))': 'Indeks `0` dianggap salah, jadi pasangan yang kirinya di indeks `0` terlewat.',
           'if (!posisi.has(butuh))': 'Terbalik.',
         }),
         slot('Baris saat pasangan ketemu.', 'return [posisi.get(butuh), i]', {
@@ -172,7 +172,7 @@ const lesson: AlgorithmLesson = {
         }),
         slot('Baris terakhir di dalam loop.', 'posisi.set(arr[i], i)', {
           'posisi.set(i, arr[i])': 'Terbalik: kuncinya harus nilai elemen, bukan indeksnya.',
-          'posisi.set(butuh, i)': '`butuh` belum tentu ada di array.',
+          'posisi.set(butuh, i)': 'Yang tercatat pasangannya, bukan angkanya: pasangan yang berbeda tidak pernah ketemu.',
           'posisi.get(arr[i])': '`get` membaca, tidak menyimpan apa pun.',
         }),
       ],
@@ -451,6 +451,87 @@ const lesson: AlgorithmLesson = {
       ],
       trace: pairTrace,
     }],
+  },
+  practice: {
+    read: {
+      args: [[4, 1, 5, 7], 9],
+      predict: { answer: [0, 2], wrong: [[4, 5], [2, 0]] },
+      purpose: slot('`posisi` dipakai untuk menyimpan apa?', 'Angka yang sudah lewat beserta indeksnya', {
+        'Pasangan yang dibutuhkan angka sekarang': 'Pasangan yang dibutuhkan ada di `butuh`.',
+        'Indeks dua angka jawabannya': 'Semua angka yang lewat dicatat, bukan hanya dua angka jawabannya.',
+      }),
+      frameLines: [[2], [3, 4, 5, 8], [3, 4, 5, 8], [3, 4, 5, 6]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 2,
+        option: 'if (posisi.get(butuh))',
+        inputs: [
+          { args: [[1, 4, 5, 7], 9], got: [1, 2], expected: [1, 2] },
+          { args: [[4, 1, 5, 7], 9], got: [], expected: [0, 2] },
+          { args: [[2, 6, 3, 5], 9], got: [1, 2], expected: [1, 2] },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 4,
+        option: 'posisi.set(butuh, i)',
+        inputs: [
+          { args: [[2, 7, 7, 5], 14], got: [1, 2], expected: [1, 2] },
+          { args: [[2, 4, 7, 5], 10], got: [], expected: [] },
+          { args: [[2, 4, 7, 5], 12], got: [], expected: [2, 3] },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Sekarang kembalikan kedua angkanya, bukan posisinya, yang kiri tetap lebih dulu. Contoh: `[4, 1, 5, 7]` dengan target `9` menjadi `[4, 5]`.',
+        tests: [
+          { args: [[4, 1, 5, 7], 9], expected: [4, 5] },
+          { args: [[10, 3, 7, 2], 5], expected: [3, 2] },
+          { args: [[6, 6], 12], expected: [6, 6] },
+          { args: [[1, 2], 9], expected: [] },
+        ],
+        edits: [
+          {
+            line: 6,
+            answer: 'return [butuh, arr[i]];',
+            wrongHints: {
+              'return [arr[i], butuh];': 'Angkanya benar, tetapi yang kanan jadi di depan.',
+              'return [arr[butuh], arr[i]];': '`butuh` sudah berupa angka. Dipakai sebagai indeks, yang terambil isi lain atau `undefined`.',
+            },
+          },
+        ],
+        lineHints: {
+          4: 'Pasangan yang dicari tetap `target` dikurangi angka sekarang.',
+          5: 'Cara memeriksa apakah pasangannya sudah lewat tidak berubah.',
+          10: 'Kalau tidak ada pasangan, hasilnya tetap `[]`.',
+        },
+        alsoOk: {
+          2: 'Bisa juga di sini, tapi `Set` baru jalan kalau cara mencatat angka di dalam perulangan ikut diganti.',
+          8: 'Bisa juga di sini, tapi sebenarnya angka yang kiri sudah ada di `butuh`.',
+        },
+        missed: 'Coba `[10, 3, 7, 2]` dengan target `5`. Apakah yang keluar kedua angkanya, urut dari kiri?',
+        why: 'Angka yang kanan adalah `arr[i]`. Angka yang kiri nilainya sama dengan `butuh`, jadi tidak perlu diambil dari catatan.',
+      },
+      {
+        request: 'Isi array dan targetnya sekarang boleh negatif, misalnya `[-5, 2, -4]` dengan target `-9`.',
+        tests: [
+          { args: [[-5, 2, -4], -9], expected: [0, 2] },
+          { args: [[3, -8, 1, 6], -2], expected: [1, 3] },
+          { args: [[-3, 3], 0], expected: [0, 1] },
+          { args: [[-1, -2], 3], expected: [] },
+        ],
+        edits: [],
+        lineHints: {
+          2: '`Map` bisa memakai angka negatif sebagai kunci.',
+          4: 'Pengurangan tetap benar untuk angka negatif: `-9 - (-5)` hasilnya `-4`.',
+          5: '`has` mencari angka yang persis sama, termasuk tanda minusnya.',
+        },
+        why: 'Tidak ada yang perlu diganti. Pengurangan dan `Map` bekerja sama untuk angka negatif.',
+      },
+    ],
   },
   siblings: [
     {

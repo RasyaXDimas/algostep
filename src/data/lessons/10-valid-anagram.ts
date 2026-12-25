@@ -451,6 +451,108 @@ const lesson: AlgorithmLesson = {
       trace: sortTrace,
     }],
   },
+  practice: {
+    read: {
+      args: ['aab', 'aba'],
+      predict: { answer: true, wrong: [false] },
+      purpose: slot('`hitung` dipakai untuk menyimpan apa?', 'Jatah tiap huruf yang masih bisa dipakai', {
+        'Semua huruf `a` sesuai urutannya': 'Yang disimpan angka per huruf. Huruf kembar tidak ditulis dua kali.',
+        'Posisi tiap huruf di `a`': 'Angkanya jumlah kemunculan, bukan posisi.',
+      }),
+      frameLines: [[2, 3], [4, 5], [4, 5], [4, 5], [7, 8, 9], [7, 8, 9, 11]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 0,
+        option: 'if (a.length < b.length) return false',
+        inputs: [
+          { args: ['kasur', 'rusak'], got: true, expected: true },
+          { args: ['api', 'apik'], got: false, expected: false },
+          { args: ['apik', 'api'], got: true, expected: false },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 3,
+        option: 'if (hitung[huruf] === 0) return false',
+        inputs: [
+          { args: ['makan', 'kaman'], got: true, expected: true },
+          { args: ['aab', 'abb'], got: false, expected: false },
+          { args: ['kuda', 'kudo'], got: true, expected: false },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Huruf besar dan kecil sekarang dianggap sama, misalnya `a = "Kasur"` dan `b = "rusak"` → `true`.',
+        tests: [
+          { args: ['Kasur', 'rusak'], expected: true },
+          { args: ['kasur', 'Rusak'], expected: true },
+          { args: ['Makan', 'KAMAN'], expected: true },
+          { args: ['Kuda', 'kura'], expected: false },
+          { args: ['ab', 'AA'], expected: false },
+          { args: ['Kasur', 'rusa'], expected: false },
+        ],
+        edits: [
+          {
+            line: 4,
+            answer: 'for (const huruf of a.toLowerCase()) {',
+            wrongHints: {
+              'for (const huruf of a.toLowerCase) {': 'Tanpa `()` itu masih method, bukan teks, jadi tidak bisa ditelusuri.',
+              'for (const huruf of a[0].toLowerCase()) {': 'Hanya huruf pertama `a` yang dicatat.',
+            },
+          },
+          {
+            line: 7,
+            answer: 'for (const huruf of b.toLowerCase()) {',
+            wrongHints: {
+              'for (const huruf of b.toLowerCase) {': 'Tanpa `()` itu masih method, bukan teks, jadi tidak bisa ditelusuri.',
+              'for (const huruf of a.toLowerCase()) {': 'Yang diperiksa jadi huruf `a`. Huruf `b` tidak pernah dibaca.',
+            },
+          },
+        ],
+        lineHints: {
+          2: 'Mengecilkan huruf tidak mengubah panjang teks. Pemeriksaan ini masih benar.',
+          3: 'Catatannya tetap kosong di awal.',
+          11: 'Sampai di sini semua huruf sudah diperiksa. Besar kecilnya harus beres sebelumnya.',
+        },
+        alsoOk: {
+          5: 'Bisa juga di sini, tapi huruf dari `b` juga harus dikecilkan di tempat lain.',
+          8: 'Bisa juga di sini, tapi huruf `a` harus dicatat kecil dan pengurangan jatah ikut diubah.',
+          9: 'Bisa juga di sini, tapi huruf `a` harus dicatat kecil dan pemeriksaan jatah ikut diubah.',
+        },
+        missed: 'Coba huruf besar di `a` saja, lalu di `b` saja. Keduanya harus `true`.',
+        why: 'Kedua teks dikecilkan sebelum hurufnya dibaca, jadi `K` dan `k` masuk catatan yang sama.',
+      },
+      {
+        request: 'Teks kedua sekarang boleh memakai sebagian huruf saja, misalnya `a = "kotak"` dan `b = "kota"` → `true`. Jumlah tiap huruf yang dipakai tidak boleh melebihi jumlahnya di `a`.',
+        tests: [
+          { args: ['kotak', 'kota'], expected: true },
+          { args: ['kasur', 'rusak'], expected: true },
+          { args: ['kota', 'kotak'], expected: false },
+          { args: ['kotak', 'toko'], expected: false },
+        ],
+        edits: [
+          {
+            line: 2,
+            answer: 'if (a.length < b.length) return false;',
+            wrongHints: {
+              'if (a.length > b.length) return false;': '`kota` dari `kotak` tetap ditolak, karena `a` lebih panjang.',
+              'if (a.length <= b.length) return false;': 'Teks yang sama panjang, seperti `kasur` dan `rusak`, ikut ditolak.',
+            },
+          },
+        ],
+        lineHints: {
+          8: 'Baris ini menolak huruf `b` yang jatahnya habis. Itu tetap dibutuhkan.',
+          9: 'Tiap huruf yang dipakai tetap mengurangi jatahnya.',
+          11: 'Sisa jatah huruf `a` tidak masalah, jadi `true` tetap benar.',
+        },
+        missed: 'Coba `a = "kotak"` dan `b = "kota"`. Apakah hasilnya sudah `true`?',
+        why: 'Panjang boleh beda, asalkan `b` tidak lebih panjang. Huruf yang berlebih sudah ditolak di dalam loop.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'first-unique-char',

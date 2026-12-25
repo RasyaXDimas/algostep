@@ -469,6 +469,99 @@ const lesson: AlgorithmLesson = {
       trace: insertTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [[2, 5, 9], [1, 6]],
+      predict: { answer: [1, 2, 5, 6, 9], wrong: [[1, 2, 5, 6], [2, 5, 9, 1, 6]] },
+      purpose: slot('`i` dipakai untuk menyimpan apa?', 'Posisi angka `a` berikutnya yang belum diambil', {
+        'Angka terkecil di `a`': '`i` menyimpan posisi. Angkanya dibaca lewat `a[i]`.',
+        'Banyaknya angka di `hasil`': '`i` hanya naik saat angka diambil dari `a`, angka dari `b` tidak dihitung.',
+      }),
+      frameLines: [[2, 3, 4], [5, 6, 9, 10, 11], [5, 6, 7, 8], [5, 6, 7, 8], [5, 6, 9, 10, 11], [5, 14]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 4,
+        option: 'return hasil.concat(a.slice(i))',
+        inputs: [
+          { args: [[2, 4], [1, 3]], got: [1, 2, 3, 4], expected: [1, 2, 3, 4] },
+          { args: [[1, 3], [2, 4]], got: [1, 2, 3], expected: [1, 2, 3, 4] },
+          { args: [[1, 4], [2, 3]], got: [1, 2, 3, 4], expected: [1, 2, 3, 4] },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 0,
+        option: 'if (i < a.length && j < b.length)',
+        inputs: [
+          { args: [[1, 2], [3]], got: [1, 2, 3], expected: [1, 2, 3] },
+          { args: [[2, 4], [1]], got: [1, 2, 4], expected: [1, 2, 4] },
+          { args: [[1, 3], [2]], got: [1, 3, 2], expected: [1, 2, 3] },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Kedua array sekarang urut dari besar ke kecil, dan hasilnya juga begitu. Contoh: `[9, 4]` dan `[6]` → `[9, 6, 4]`.',
+        tests: [
+          { args: [[9, 5, 2], [6, 1]], expected: [9, 6, 5, 2, 1] },
+          { args: [[8, 3], [7, 7, 4]], expected: [8, 7, 7, 4, 3] },
+          { args: [[1], [10, 2]], expected: [10, 2, 1] },
+          { args: [[], [4, 2]], expected: [4, 2] },
+        ],
+        edits: [
+          {
+            line: 6,
+            answer: 'if (a[i] >= b[j]) {',
+            wrongHints: {
+              'if (b[j] >= a[i]) {': 'Artinya sama dengan `a[i] <= b[j]`: yang diambil tetap yang lebih kecil.',
+              'if (a[j] >= b[i]) {': 'Penunjuknya tertukar: `a` dibaca dengan `i`, `b` dengan `j`.',
+            },
+          },
+        ],
+        lineHints: {
+          3: 'Angka terbesar sekarang ada di depan, jadi `a` tetap dibaca mulai posisi `0`.',
+          5: 'Syarat ini hanya memeriksa apakah angka masih ada. Urutannya tidak berpengaruh.',
+          7: 'Angka yang terpilih tetap ditaruh di belakang `hasil`.',
+        },
+        alsoOk: {
+          14: 'Bisa juga di sini, tapi dengan `sort` perulangan di atasnya jadi tidak berguna.',
+        },
+        missed: 'Coba `[9, 4]` dan `[6]`. Apakah hasilnya sudah dari besar ke kecil?',
+        why: 'Di depan sekarang ada angka terbesar, jadi yang diambil harus yang lebih besar. Sisanya sudah urut turun dan tinggal ditempel.',
+      },
+      {
+        request: 'Kedua array masih urut naik, tetapi hasilnya sekarang diminta urut dari besar ke kecil. Contoh: `[1, 4]` dan `[2]` → `[4, 2, 1]`.',
+        tests: [
+          { args: [[1, 4], [2]], expected: [4, 2, 1] },
+          { args: [[2, 5, 11], [1, 6]], expected: [11, 6, 5, 2, 1] },
+          { args: [[], [3, 8]], expected: [8, 3] },
+          { args: [[7, 7], [7, 9]], expected: [9, 7, 7, 7] },
+        ],
+        edits: [
+          {
+            line: 14,
+            answer: 'return hasil.concat(a.slice(i), b.slice(j)).reverse();',
+            wrongHints: {
+              'return hasil.reverse().concat(a.slice(i), b.slice(j));': 'Sisanya ditempel sesudah dibalik, jadi angka terbesar ada di belakang.',
+              'return hasil.concat(a.slice(i).reverse(), b.slice(j).reverse());': 'Hanya sisanya yang dibalik. Isi `hasil` tetap urut naik.',
+            },
+          },
+        ],
+        lineHints: {
+          2: '`hasil` tetap dimulai kosong.',
+          6: 'Angka terbesar ada di ujung belakang. Membalik pembanding saja tidak cukup.',
+        },
+        alsoOk: {
+          7: 'Bisa juga di sini, tapi baris 10 dan baris `return` juga harus ikut diganti.',
+          10: 'Bisa juga di sini, tapi baris 7 dan baris `return` juga harus ikut diganti.',
+        },
+        missed: 'Coba `[1, 4]` dan `[2]`. Angka terbesar harus ada di paling depan.',
+        why: 'Gabungkan seperti biasa, lalu balik seluruh hasilnya. `reverse` dipasang sesudah sisanya ditempel.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'intersection-two',
