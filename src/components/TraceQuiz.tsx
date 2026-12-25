@@ -1,42 +1,43 @@
 import { useRef, useState } from 'react';
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CircleXIcon } from 'lucide-react';
+import { Row } from '@/components/Intro';
 import { renderMessage } from '@/components/stage';
 import { Button } from '@/components/ui/button';
-import { shownValue, traceQuestions } from '@/engine/traceQuiz';
+import { NOT_YET, shownValue, traceQuestions } from '@/engine/traceQuiz';
 import { cn } from '@/lib/utils';
 import type { Lang, TraceFrame } from '@/types/curriculum';
 
-function ArrayRow({ array, pointers = {} }: { array: (string | number)[]; pointers?: Record<string, number> }) {
-  // A pointer may stand just outside the array; draw an empty box there.
-  const from = Math.min(0, ...Object.values(pointers));
-  const to = Math.max(array.length - 1, ...Object.values(pointers));
+/** The run as a picture: the boxes of the array with what is looked at now, and the variables with what just changed. */
+function Snapshot({ frame, previous, lang }: { frame: TraceFrame; previous?: TraceFrame; lang?: Lang }) {
+  const { array, pointers = {}, variables } = frame;
+  const names = Object.keys(pointers);
+  const under = names.length ? array?.map((_, i) => names.filter((name) => pointers[name] === i).join(', ')) : undefined;
   return (
-    <div className="overflow-x-auto pb-1">
-      <ol aria-label="Isi array" className="flex w-max gap-1">
-        {Array.from({ length: to - from + 1 }, (_, i) => {
-          const index = from + i;
-          const names = Object.keys(pointers).filter((name) => pointers[name] === index);
+    <>
+      {array && <Row row={{ cells: array, under, marks: Object.fromEntries(Object.values(pointers).map((i) => [i, 'look'])) }} columns={array.length} wide={false} />}
+      <dl className="flex flex-wrap gap-x-4 gap-y-1.5 low:gap-x-2.5 low:gap-y-1">
+        {Object.entries(variables).map(([name, value]) => {
+          const empty = value === NOT_YET;
+          const changed = !empty && previous !== undefined && previous.variables[name] !== value;
           return (
-            <li key={index} className="flex min-w-9 flex-col items-center gap-0.5 font-mono">
-              <span
+            <div key={name} className="flex min-w-0 items-center gap-1.5 font-mono">
+              <dt>{name}</dt>
+              <dd
+                key={String(value)}
                 className={cn(
-                  'flex h-9 w-full items-center justify-center rounded-md border px-2 whitespace-pre',
-                  names.length > 0 && 'border-2 border-foreground bg-muted font-bold',
-                  (index < 0 || index >= array.length) && 'border-dashed',
+                  'flex min-h-9 min-w-11 items-center justify-center rounded-md border bg-card px-2 wrap-anywhere low:min-h-6 low:min-w-8 low:px-1.5',
+                  empty && 'border-dashed',
+                  changed && 'animate-drop border-2 border-sky-600 bg-sky-500/15 font-semibold',
                 )}
               >
-                {array[index]}
-              </span>
-              {names.map((name) => (
-                <span key={name} className="text-xs">
-                  {name}
-                </span>
-              ))}
-            </li>
+                {empty ? <span className="sr-only">tidak ada</span> : shownValue(value, lang)}
+                {changed && <span className="sr-only">, baru berubah</span>}
+              </dd>
+            </div>
           );
         })}
-      </ol>
-    </div>
+      </dl>
+    </>
   );
 }
 
@@ -77,22 +78,23 @@ export function TraceQuiz({ lang, frames, onFrame, onDone }: TraceQuizProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div ref={ref} role="group" aria-label={`Langkah ${index + 1}`} tabIndex={-1} className="flex flex-col gap-2 rounded text-sm">
+      <div ref={ref} role="group" aria-label={`Langkah ${index + 1}`} tabIndex={-1} className="flex flex-col gap-2 rounded text-sm low:gap-1">
         <p className="font-medium">{frame.stepLabel}</p>
         {answered && (
-          <p role="status" className="flex gap-2">
-            <Verdict aria-hidden className={cn('mt-0.5 size-4 shrink-0', right ? 'text-green-600' : 'text-destructive')} />
+          <p
+            role="status"
+            className={cn(
+              'flex items-center gap-2 rounded-md border px-2 py-1 font-medium low:py-0',
+              right
+                ? 'border-green-600 bg-green-600/10 text-green-800 dark:bg-green-600/20 dark:text-green-300'
+                : 'border-red-600 bg-red-600/10 text-red-700 dark:bg-red-600/20 dark:text-red-300',
+            )}
+          >
+            <Verdict aria-hidden className="size-5 shrink-0" />
             <span>{renderMessage(`${right ? 'Benar' : 'Belum tepat'}, nilai \`${answered.variable}\` adalah \`${answered.answer}\`.`)}</span>
           </p>
         )}
-        {frame.array && <ArrayRow array={frame.array} pointers={frame.pointers} />}
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 font-mono wrap-anywhere">
-          {Object.entries(frame.variables).map(([name, value]) => (
-            <li key={name}>
-              {name} = {shownValue(value, lang)}
-            </li>
-          ))}
-        </ul>
+        <Snapshot frame={frame} previous={frames[index - 1]} lang={lang} />
         <p>{renderMessage(frame.note)}</p>
       </div>
 

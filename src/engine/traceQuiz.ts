@@ -11,7 +11,7 @@ export interface TraceQuestion {
 
 const MAX_QUESTIONS = 3;
 /** Shown for a variable that does not exist yet. */
-const NOT_YET = '-';
+export const NOT_YET = '-';
 
 /** An empty string needs quotes, otherwise there is nothing to see. */
 export const shownValue = (value: string | number | boolean, lang?: Lang) =>

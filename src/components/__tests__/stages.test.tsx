@@ -193,11 +193,13 @@ it('TraceQuiz asks before showing the value, and only once', () => {
 
   expect(screen.getByText(`Langkah ${question.frame} dari ${frames.length}`)).toBeTruthy();
   expect(container.textContent).toContain(`berapa nilai ${question.variable}?`);
-  expect(container.textContent).not.toContain(`${question.variable} = ${question.answer}`);
+  /** The box of the variable that was asked about. */
+  const box = () => [...container.querySelectorAll('dt')].find((dt) => dt.textContent === question.variable)!.nextElementSibling!.textContent;
+  expect(box()).not.toContain(question.answer);
 
   fireEvent.click(screen.getByRole('button', { name: question.answer }));
   expect(screen.getByRole('status').textContent).toContain('Benar');
-  expect(container.textContent).toContain(`${question.variable} = ${question.answer}`);
+  expect(box()).toBe(`${question.answer}, baru berubah`);
 
   fireEvent.click(screen.getByRole('button', { name: 'Mundur' }));
   fireEvent.click(maju()!);

@@ -30,7 +30,8 @@ interface Size {
   wide: boolean;
 }
 
-function Row({ row, columns, wide }: { row: PictureRow } & Size) {
+/** One row of boxes with their colours, as in the pictures of every problem. */
+export function Row({ row, columns, wide }: { row: PictureRow } & Size) {
   const { name, cells, marks = {}, bars, links, under } = row;
   const top = Math.max(1, ...cells.map(Number).filter(Number.isFinite));
   return (
@@ -54,14 +55,15 @@ function Row({ row, columns, wide }: { row: PictureRow } & Size) {
           })}
         </svg>
       )}
-      <div className="grid items-end gap-1" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      {/* Bars stand on one line; boxes hang from one, whatever is written below them. */}
+      <div className={cn('grid gap-1', bars ? 'items-end' : 'items-start')} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {cells.map((cell, i) => (
           <span key={i} className="flex min-w-0 flex-col items-center">
             <span
               style={bars && cell !== null ? { height: `${1.75 + (Number(cell) / top) * 3.5}rem` } : undefined}
               className={cn(
                 'flex w-full justify-center rounded-md border bg-card font-mono whitespace-pre',
-                bars ? 'min-h-7 items-start pt-0.5' : 'h-11 items-center short:h-9',
+                bars ? 'min-h-7 items-start pt-0.5' : 'h-11 items-center low:h-9',
                 wide ? 'text-xs' : 'text-base',
                 cell === null && 'border-dashed',
                 marks[i] && TONE[marks[i]],
