@@ -482,6 +482,107 @@ const lesson: AlgorithmLesson = {
       trace: openTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [DATA, 15],
+      predict: { answer: 3, wrong: [4, 15] },
+      purpose: slot('`kiri` dipakai untuk menyimpan apa?', 'Posisi paling kiri yang masih mungkin berisi `target`', {
+        'Angka terkecil di `arr`': '`kiri` berisi posisi (`0`, lalu `3`), bukan angka dari daftar.',
+        'Banyaknya angka yang sudah diperiksa': '`kiri` melompat dari `0` ke `3` padahal baru satu angka yang diperiksa.',
+      }),
+      frameLines: [[2, 3], [4, 5, 6, 7, 8], [4, 5, 6, 7, 9, 10], [4, 5, 6]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 1,
+        option: 'while (kiri < kanan)',
+        inputs: [
+          { args: [DATA, 20], got: 4, expected: 4 },
+          { args: [DATA, 27], got: -1, expected: 5 },
+          { args: [DATA, 3], got: 0, expected: 0 },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 3,
+        option: 'if (arr[tengah] === target) return target',
+        inputs: [
+          { args: [[3, 8, 11, 15], 9], got: -1, expected: -1 },
+          { args: [[0, 1, 2, 3, 4], 3], got: 3, expected: 3 },
+          { args: [[3, 8, 11, 15], 11], got: 11, expected: 2 },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Kalau `target` tidak ada, jangan jawab `-1`. Jawab posisi tempat ia harus disisipkan supaya daftarnya tetap urut. Contoh: `9` di `[3, 8, 11]` → `2`.',
+        tests: [
+          { args: [[3, 8, 11], 8], expected: 1 },
+          { args: [[3, 8, 11], 9], expected: 2 },
+          { args: [[3, 8, 11, 15], 9], expected: 2 },
+          { args: [[3, 8, 11], 1], expected: 0 },
+          { args: [[3, 8, 11], 20], expected: 3 },
+          { args: [[], 5], expected: 0 },
+        ],
+        edits: [
+          {
+            line: 13,
+            answer: 'return kiri;',
+            wrongHints: {
+              'return kanan;': 'Hasilnya kurang satu: `9` di `[3, 8, 11]` dijawab `1`, bukan `2`.',
+              'return arr.length;': 'Hanya benar kalau `target` lebih besar dari semua angka.',
+            },
+          },
+        ],
+        lineHints: {
+          4: 'Pencariannya sudah benar. Yang berubah hanya jawaban saat angkanya tidak ada.',
+          6: 'Kalau angkanya ketemu, posisinya tetap yang dijawab.',
+          8: '`kiri` sudah berjalan ke tempat yang benar. Tinggal dipakai setelah loop.',
+          10: 'Cara membuang separuh kanan tidak berubah.',
+        },
+        missed: 'Coba angka yang tidak ada, misalnya `9` di `[3, 8, 11]`, dan juga daftar kosong.',
+        why: 'Saat loop selesai tanpa ketemu, semua angka sebelum posisi `kiri` lebih kecil dari `target`, sisanya lebih besar. Jadi `kiri` tempat sisipannya.',
+      },
+      {
+        request: 'Isi daftarnya sekarang object dengan `id`, urut menurut `id`, misalnya `[{ id: 3 }, { id: 8 }]`. `target` adalah `id` yang dicari, dan jawabannya tetap posisinya.',
+        tests: [
+          { args: [[{ id: 3 }, { id: 8 }, { id: 11 }, { id: 15 }], 15], expected: 3 },
+          { args: [[{ id: 3 }, { id: 8 }, { id: 11 }, { id: 15 }], 3], expected: 0 },
+          { args: [[{ id: 3 }, { id: 8 }, { id: 11 }, { id: 15 }], 9], expected: -1 },
+          { args: [[], 3], expected: -1 },
+        ],
+        edits: [
+          {
+            line: 6,
+            answer: 'if (arr[tengah].id === target) return tengah;',
+            wrongHints: {
+              'if (arr[tengah] === target.id) return tengah;': '`target` sudah berupa angka, jadi `target.id` kosong dan tidak pernah cocok.',
+              'if (tengah.id === target) return tengah;': '`tengah` hanya angka posisi, tidak punya `id`. Tidak pernah cocok.',
+            },
+          },
+          {
+            line: 7,
+            answer: 'if (arr[tengah].id < target) {',
+            wrongHints: {
+              'if (arr[tengah] < target.id) {': '`target.id` tidak ada, jadi selalu salah dan sisi kanan tidak pernah dicari.',
+              'if (tengah.id < target) {': '`tengah.id` tidak ada, jadi selalu salah dan sisi kanan tidak pernah dicari.',
+            },
+          },
+        ],
+        lineHints: {
+          5: '`tengah` tetap angka posisi, dihitung dari `kiri` dan `kanan`.',
+          8: '`kiri` menyimpan posisi, bukan isi daftar.',
+          10: '`kanan` menyimpan posisi, bukan isi daftar.',
+        },
+        alsoOk: {
+          13: 'Bisa juga di sini, dengan memeriksa `id` setelah loop. Cara yang lebih ringkas: periksa `id` di dalam loop.',
+        },
+        missed: 'Coba cari `id` yang ada di sebelah kiri, di kanan, dan di tengah daftar.',
+        why: 'Yang dibandingkan sekarang `id` milik isi tengah, bukan object-nya. Posisi `kiri`, `kanan`, dan `tengah` tetap angka.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'search-insert',
