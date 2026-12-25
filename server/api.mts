@@ -259,7 +259,8 @@ export function createApi(dbPath: string): Server {
     const user = findUser(); // again: the link may have been used during the hashing
     db.prepare('UPDATE users SET password = ? WHERE id = ?').run(stored, user.id);
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
-    db.prepare('DELETE FROM invites WHERE user_id = ?').run(user.id);
+    // An admin's new password may follow a stolen session: links made with it must stop working too.
+    db.prepare('DELETE FROM invites WHERE user_id = ? OR (? AND user_id IN (SELECT id FROM users WHERE admin = 0))').run(user.id, user.admin);
     return startSession(user);
   }
 

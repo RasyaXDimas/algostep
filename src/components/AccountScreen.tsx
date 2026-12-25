@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeftIcon } from 'lucide-react';
 import { focusOnMount } from '@/components/stage';
+import { ThemeButton } from '@/components/ThemeButton';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { Progress } from '@/hooks/useProgress';
 import { ACCOUNT_HREF, href, inviteHref, parseRoute, type Route } from '@/hooks/useRoute';
@@ -21,7 +22,7 @@ const Problem = ({ text }: { text: string }) => (
 );
 
 /** Name and password, or with a one-time link: only a new password. */
-function SignIn({ account, signIn, invite }: Pick<Progress, 'account' | 'signIn'> & Pick<AccountScreenProps, 'invite'>) {
+function SignIn({ account, attempts, signIn, invite }: Pick<Progress, 'account' | 'attempts' | 'signIn'> & Pick<AccountScreenProps, 'invite'>) {
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -30,7 +31,11 @@ function SignIn({ account, signIn, invite }: Pick<Progress, 'account' | 'signIn'
     ? [`Halo, ${invite.username}`, 'Buat kata sandimu dulu. Nanti kamu masuk dengan nama dan kata sandi ini, di HP atau laptop mana pun.']
     : account
       ? ['Masuk lagi, ya', 'Sesimu sudah berakhir. Progres di perangkat ini masih ada.']
-      : ['Lanjut dari HP ke laptop', 'Progresmu ikut ke mana pun kamu masuk. Yang sudah ada di perangkat ini tidak hilang.'];
+      : [
+          'Masuk ke AlgoStep',
+          // Progress without an account is from before accounts were required.
+          `Belajar algoritma selangkah demi selangkah. ${attempts.length > 0 ? 'Progres di perangkat ini ikut pindah ke akunmu.' : 'Progresmu ikut, di HP maupun laptop.'}`,
+        ];
 
   return (
     <form
@@ -105,9 +110,11 @@ function SignIn({ account, signIn, invite }: Pick<Progress, 'account' | 'signIn'
       <Button type="submit" aria-disabled={busy} className="mt-5 h-12 w-full text-base aria-disabled:opacity-50">
         {busy ? 'Sebentar…' : invite ? 'Simpan dan masuk' : 'Masuk'}
       </Button>
-      <a href={href()} className={cn(buttonVariants({ variant: 'ghost' }), 'mt-1 h-11 w-full text-muted-foreground')}>
-        Nanti saja
-      </a>
+      {invite && (
+        <a href={href()} className={cn(buttonVariants({ variant: 'ghost' }), 'mt-1 h-11 w-full text-muted-foreground')}>
+          Sudah punya kata sandi? Masuk
+        </a>
+      )}
     </form>
   );
 }
@@ -239,10 +246,15 @@ export function AccountScreen({ progress, invite }: AccountScreenProps) {
   const signedIn = account !== null && progress.sync !== 'expired';
   return (
     <main className="mx-auto w-full max-w-sm px-4 pt-2 pb-6">
-      <a href={href()} className={cn(buttonVariants({ variant: 'ghost' }), '-ml-3 size-11')}>
-        <ArrowLeftIcon aria-hidden className="size-5" />
-        <span className="sr-only">Kembali ke beranda</span>
-      </a>
+      <div className="-mx-3 flex">
+        {signedIn && (
+          <a href={href()} className={cn(buttonVariants({ variant: 'ghost' }), 'size-11')}>
+            <ArrowLeftIcon aria-hidden className="size-5" />
+            <span className="sr-only">Kembali ke beranda</span>
+          </a>
+        )}
+        <ThemeButton className="ml-auto" />
+      </div>
       <div aria-hidden className="mt-12 mb-5 flex h-18 w-30 items-end gap-0.75 short:mt-2">
         {['bg-primary', 'bg-primary', 'bg-primary', 'bg-sky-600', 'bg-foreground/15', 'bg-foreground/15'].map((color, i) => (
           <span key={i} style={{ height: `${35 + i * 13}%` }} className={cn('flex-1 rounded-[1px]', color)} />

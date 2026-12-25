@@ -104,6 +104,15 @@ it('gives links to admins only, and never for another admin', async () => {
   expect(inDatabase((db) => db.prepare('SELECT username FROM users ORDER BY id').all().map((u) => u.username))).toEqual(['rasya', 'budi', 'wakil']);
 });
 
+it('drops the links an intruder made when the admin gets a new password', async () => {
+  const boss = await claim(createInvite(dbPath, 'rasya', true));
+  const stolen = (await post('invite', { username: 'rani' }, { cookie: boss.cookie })).body as unknown as { token: string };
+  const other = createInvite(dbPath, 'wakil', true); // made on the server itself, so not by the intruder
+  await claim(createInvite(dbPath, 'rasya', true), 'kata sandi baru');
+  expect(await claim(stolen.token)).toMatchObject({ status: 410, body: { error: 'used' } });
+  expect((await claim(other)).status).toBe(200);
+});
+
 it('replaces a forgotten password only when the new link is used', async () => {
   const boss = await claim(createInvite(dbPath, 'rasya', true));
   const old = await signUp('rani');

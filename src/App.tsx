@@ -36,10 +36,13 @@ export default function App() {
   const route = useRoute();
   const progress = useProgress();
   const { attempts, account, sync, record } = progress;
-  useKeyboardHeight(route.screen === 'lesson');
+  // While offline the device's own word counts, so a signed-in learner can go on without a connection.
+  const locked = account === null || sync === 'expired';
+  useKeyboardHeight(route.screen === 'lesson' && !locked);
 
-  const title =
-    route.screen === 'home'
+  const title = locked
+    ? 'Masuk – AlgoStep'
+    : route.screen === 'home'
       ? 'AlgoStep'
       : route.screen === 'account'
         ? 'Akun – AlgoStep'
@@ -48,7 +51,10 @@ export default function App() {
     document.title = title;
   }, [title]);
 
-  if (route.screen === 'account') return <AccountScreen progress={progress} invite={route.invite} />;
-  if (route.screen === 'home') return <HomeScreen attempts={attempts} account={account} expired={sync === 'expired'} />;
+  // The address stays, so a link to a lesson opens that lesson after signing in.
+  if (locked || route.screen === 'account') {
+    return <AccountScreen progress={progress} invite={route.screen === 'account' ? route.invite : undefined} />;
+  }
+  if (route.screen === 'home') return <HomeScreen attempts={attempts} account={account} />;
   return <LessonScreen route={route} attempts={attempts} onAttempt={record} />;
 }

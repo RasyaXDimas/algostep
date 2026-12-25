@@ -13,8 +13,8 @@ const attempt = (at: number): Attempt => ({
 const times = (log: Attempt[] = []) => log.map((a) => a.at);
 
 vi.mock('@/components/HomeScreen', () => ({
-  HomeScreen: (p: { attempts: Attempt[]; account: string | null; expired: boolean }) => (
-    <p data-testid="home">{`${p.account} ${p.attempts.length} ${p.expired}`}</p>
+  HomeScreen: (p: { attempts: Attempt[]; account: string }) => (
+    <p data-testid="home">{`${p.account} ${p.attempts.length}`}</p>
   ),
 }));
 let nextAt = 0;
@@ -123,19 +123,44 @@ const fill = (name: string, password: string) => {
 const press = (name: string) => act(async () => void fireEvent.click(screen.getByRole('button', { name })));
 const synced = () => waitFor(() => expect(syncing).toBe(0));
 
-describe('guest', () => {
-  it('never touches the network', async () => {
-    nextAt = 5;
-    open('#/sum-to-n/easy');
-    await press('selesaikan');
+/** Only the form to sign in: nothing of the app, and no way around it. */
+const expectLocked = (title = 'Masuk ke AlgoStep') => {
+  expect(screen.getByRole('heading', { name: title })).toBeTruthy();
+  expect(screen.queryByTestId('home')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'selesaikan' })).toBeNull();
+  expect(screen.queryByRole('link')).toBeNull();
+};
+
+describe('without an account', () => {
+  it('every address asks to sign in, and nothing is sent', async () => {
+    open('#/');
+    for (const hash of ['#/', '#/sum-to-n/easy', '#/two-sum/hard/k-diff-pair', '#/two-sum/ulasan', '#/nope', ACCOUNT_HREF]) {
+      await goTo(hash);
+      expectLocked();
+      expect(document.title).toBe('Masuk – AlgoStep');
+    }
     await act(async () => {
       window.dispatchEvent(new Event('online'));
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await goTo('#/');
-    expect(screen.getByTestId('home').textContent).toBe('null 1 false');
-    expect(times(loadAttempts())).toEqual([5]);
     expect(fakeFetch).not.toHaveBeenCalled();
+  });
+
+  it('a link to a lesson opens that lesson after signing in', async () => {
+    open('#/sum-to-n/easy');
+    fill('rasya', 'salah-semua');
+    await press('Masuk');
+    expectLocked();
+    fill('rasya', 'rahasia-1');
+    await press('Masuk');
+    expect(screen.getByRole('button', { name: 'selesaikan' })).toBeTruthy();
+    expect(location.hash).toBe('#/sum-to-n/easy');
+  });
+
+  it('says that progress from before is taken along', () => {
+    saveAttempts([attempt(1)]);
+    open('#/');
+    expect(screen.getByText(/Progres di perangkat ini ikut pindah ke akunmu\.$/)).toBeTruthy();
   });
 });
 
@@ -143,7 +168,6 @@ describe('signing in', () => {
   it('a one-time link asks for a password, moves the guest log into the account and goes home', async () => {
     saveAttempts([attempt(1), attempt(2)]);
     open(inviteHref('sari', 'a1'));
-    expect(document.title).toBe('Akun – AlgoStep');
     expect(screen.getByRole('heading', { name: 'Halo, sari' })).toBeTruthy();
     const [name, password] = ['Nama pengguna', 'Kata sandi'].map((label) => screen.getByLabelText<HTMLInputElement>(label));
     expect([name.value, name.readOnly, password.autocomplete]).toEqual(['sari', true, 'new-password']);
@@ -193,12 +217,17 @@ describe('signing in', () => {
       throw new DOMException('full', 'QuotaExceededError');
     });
     open('#/sum-to-n/easy');
+    fill('rasya', 'rahasia-1');
+    await press('Masuk');
+    answer['/api/sync'] = html(502);
     for (nextAt of [100, 200]) await press('selesaikan');
-    await goTo(ACCOUNT_HREF);
+    answer = {};
+    session = null;
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    expectLocked('Masuk lagi, ya');
     fill('rasya', 'rahasia-1');
     await press('Masuk');
     await waitFor(() => expect(times(logs.get('rasya'))).toEqual([100, 200]));
-    expect(screen.getByTestId('home').textContent).toBe('rasya 2 false');
   });
 
   it.each([
@@ -301,7 +330,7 @@ describe('a signed-in device', () => {
   it('gets what another device added, ignoring entries it cannot read', async () => {
     logs.set('rasya', [attempt(1), { ...attempt(2), tier: 'nope' as 'easy' }, attempt(3)]);
     openSignedIn('rasya', [attempt(1)]);
-    await waitFor(() => expect(screen.getByTestId('home').textContent).toBe('rasya 2 false'));
+    await waitFor(() => expect(screen.getByTestId('home').textContent).toBe('rasya 2'));
     expect(times(loadAttempts('rasya'))).toEqual([1, 3]);
   });
 
@@ -318,6 +347,13 @@ describe('a signed-in device', () => {
     await waitFor(() => expect(times(logs.get('rasya'))).toEqual([1, 4, 7]));
     expect(times(loadAttempts('rasya'))).toEqual([1, 4, 7]);
     expect(mostSyncing).toBe(1);
+  });
+
+  it('opens without a connection', async () => {
+    answer['/api/sync'] = () => Promise.reject(new TypeError('Failed to fetch'));
+    openSignedIn('rasya', [attempt(1)]);
+    await act(async () => {});
+    expect(screen.getByTestId('home').textContent).toBe('rasya 1');
   });
 
   it('keeps progress while offline and sends it when the connection is back', async () => {
@@ -355,8 +391,7 @@ describe('a signed-in device', () => {
     session = null;
     nextAt = 2;
     await press('selesaikan');
-    await goTo(ACCOUNT_HREF);
-    expect(screen.getByRole('heading', { name: 'Masuk lagi, ya' })).toBeTruthy();
+    expectLocked('Masuk lagi, ya');
     expect((screen.getByLabelText('Nama pengguna') as HTMLInputElement).value).toBe('rasya');
     expect(times(loadAttempts('rasya'))).toEqual([1, 2]);
 
@@ -367,7 +402,7 @@ describe('a signed-in device', () => {
     fireEvent.change(screen.getByLabelText('Kata sandi'), { target: { value: 'rahasia-1' } });
     await press('Masuk');
     await waitFor(() => expect(times(logs.get('rasya'))).toEqual([1, 2]));
-    expect(location.hash).toBe('#/');
+    expect(screen.getByRole('button', { name: 'selesaikan' })).toBeTruthy();
   });
 
   it('follows another tab that signs out', async () => {
@@ -375,7 +410,7 @@ describe('a signed-in device', () => {
     await synced();
     saveAccount(null);
     await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY })));
-    expect(screen.getByTestId('home').textContent).toBe('null 0 false');
+    expectLocked();
   });
 });
 
@@ -444,7 +479,7 @@ describe('signing out', () => {
     expect(loadAttempts()).toEqual([]);
     expect(times(loadAttempts('rasya'))).toEqual([1, 9]);
     await goTo('#/');
-    expect(screen.getByTestId('home').textContent).toBe('null 0 false');
+    expectLocked();
   });
 
   it('first sends what the server still misses', async () => {

@@ -98,12 +98,10 @@ function Skills({ attempts }: { attempts: Attempt[] }) {
 export interface HomeScreenProps {
   attempts: Attempt[];
   /** Signed-in user name. */
-  account: string | null;
-  /** The server asks to sign in again. */
-  expired: boolean;
+  account: string;
 }
 
-export function HomeScreen({ attempts, account, expired }: HomeScreenProps) {
+export function HomeScreen({ attempts, account }: HomeScreenProps) {
   const now = Date.now();
   // The first due review is already on the card above.
   const otherReviews = dueReviews(attempts, LESSON_IDS, now).slice(1);
@@ -120,9 +118,8 @@ export function HomeScreen({ attempts, account, expired }: HomeScreenProps) {
           AlgoStep
         </h1>
         <ThemeButton />
-        <a href={ACCOUNT_HREF} className={cn(buttonVariants({ variant: 'ghost' }), '-mr-2.5 h-11 min-w-11')}>
-          {account && !expired && <span className="sr-only">Akun </span>}
-          <span className="max-w-32 truncate">{expired ? 'Masuk lagi' : (account ?? 'Masuk')}</span>
+        <a href={ACCOUNT_HREF} aria-label={`Akun ${account}`} className={cn(buttonVariants({ variant: 'ghost' }), '-mr-2.5 h-11 min-w-11')}>
+          <span className="max-w-32 truncate">{account}</span>
         </a>
       </header>
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-12">

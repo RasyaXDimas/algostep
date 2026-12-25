@@ -1,7 +1,7 @@
 import type { Attempt } from '../engine/learner';
 import { TIER_ORDER, WRITE_TIERS, type TierKey } from '../types/curriculum';
 
-/** The guest log. Each account has its own, see logKey. */
+/** The guest log, from before accounts were required; signing in moves it. Each account has its own, see logKey. */
 export const ATTEMPTS_KEY = 'algostep_attempts_v2';
 export const logKey = (account?: string | null) => (account ? `${ATTEMPTS_KEY}:${account}` : ATTEMPTS_KEY);
 /** Holds the signed-in user name as plain text. */

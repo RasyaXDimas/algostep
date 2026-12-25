@@ -54,7 +54,7 @@ function load(): State {
   return { account, attempts: loadAttempts(account), sync: 'idle', admin: false };
 }
 
-/** The log of the guest or the signed-in user. It always lives on this device; an account also exchanges it with the server. */
+/** The log of the signed-in user. It always lives on this device, and is exchanged with the server. */
 export function useProgress(): Progress {
   const [state, setState] = useState(load);
   // The latest state, for code that runs after an await or from a listener.

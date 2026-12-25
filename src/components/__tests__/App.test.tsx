@@ -6,7 +6,7 @@ import { shortDate } from '@/components/LessonList';
 import type { StageProps } from '@/components/stage';
 import { lessonState, type Attempt } from '@/engine/learner';
 import { href, parseRoute } from '@/hooks/useRoute';
-import { ATTEMPTS_KEY } from '@/store/attempts';
+import { logKey, saveAccount } from '@/store/attempts';
 import type { TierKey } from '@/types/curriculum';
 
 let fail = false;
@@ -62,8 +62,15 @@ const open = (hash: string) => {
   return render(<App />);
 };
 
+// Signed in; the server never answers.
+const LOG = logKey('rasya');
+beforeEach(() => {
+  vi.stubGlobal('fetch', () => new Promise(() => {}));
+  saveAccount('rasya');
+});
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   fail = false;
   low = false;
   localStorage.clear();
@@ -88,7 +95,7 @@ test('a new learner gets "Mulai" to the first Easy stage', () => {
   expect(screen.getByRole('link', { name: 'Mulai' }).getAttribute('href')).toBe('#/sum-to-n/easy');
   expect(screen.getByText('Input mana yang membuatnya salah?')).toBeTruthy();
   expect(screen.queryByText('Benar di percobaan pertama')).toBeNull();
-  expect(screen.getByRole('link', { name: 'Masuk' }).getAttribute('href')).toBe('#/akun');
+  expect(screen.getByRole('link', { name: 'Akun rasya' }).getAttribute('href')).toBe('#/akun');
   expect(openChapters()).toEqual([expect.stringContaining('Dasar Algoritma0 dari 8')]);
 });
 
@@ -104,7 +111,7 @@ test('saved progress shows as status text and due reviews', () => {
     attempt('reverse-string', 'prehard', now),
     attempt('reverse-string', 'hard', now, { passed: false, firstTry: 0 }),
   ];
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(seed));
+  localStorage.setItem(LOG, JSON.stringify(seed));
   const parked = lessonState(seed, 'reverse-string').parkedUntil;
   expect(parked).toBeGreaterThan(now);
 
@@ -124,19 +131,19 @@ test('saved progress shows as status text and due reviews', () => {
 });
 
 test('the chapter in progress is the one that starts open', () => {
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('climbing-stairs', 'easy', 1)]));
+  localStorage.setItem(LOG, JSON.stringify([attempt('climbing-stairs', 'easy', 1)]));
   open('#/');
   expect(openChapters()).toEqual([expect.stringContaining('Pola Lanjutan LeetCode0 dari 6')]);
 });
 
 test('the open chapter is that of the lesson to go on with, and progress from elsewhere closes none', async () => {
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('two-sum', 'hard', Date.now())]));
+  localStorage.setItem(LOG, JSON.stringify([attempt('two-sum', 'hard', Date.now())]));
   open('#/');
   expect(screen.getByRole('link', { name: 'Lanjut' }).getAttribute('href')).toBe('#/valid-anagram/easy');
   expect(openChapters()).toEqual([expect.stringContaining('Pola Dasar LeetCode')]);
 
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('climbing-stairs', 'easy', Date.now())]));
-  await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: ATTEMPTS_KEY })));
+  localStorage.setItem(LOG, JSON.stringify([attempt('climbing-stairs', 'easy', Date.now())]));
+  await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: LOG })));
   expect(openChapters()).toEqual([expect.stringContaining('Pola Dasar LeetCode'), expect.stringContaining('Pola Lanjutan LeetCode')]);
 });
 
@@ -146,7 +153,7 @@ test('a finished stage stays on screen, is saved and offers the next tier', asyn
   expect(screen.getByRole('link', { name: 'Lanjut: Advanced' }).getAttribute('href')).toBe('#/two-sum/advanced');
   expect(screen.getByRole('status').textContent).toBe('Semua benar di percobaan pertama, jadi Medium dilewati.');
   expect(screen.getByRole('button', { name: 'sudah selesai' })).toBeTruthy();
-  expect(JSON.parse(localStorage.getItem(ATTEMPTS_KEY)!)).toMatchObject([{ lessonId: 'two-sum', tier: 'easy', kind: 'learn' }]);
+  expect(JSON.parse(localStorage.getItem(LOG)!)).toMatchObject([{ lessonId: 'two-sum', tier: 'easy', kind: 'learn' }]);
 });
 
 test('a lesson with practice leads from Baca to Easy and counts nine stages', async () => {
@@ -167,7 +174,7 @@ test('a lesson without practice lists six stages and no practice groups', async 
 });
 
 test('a low result offers the same stage with the same code', async () => {
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('sum-to-n', 'easy', 1, { firstTry: 2, total: 3 })]));
+  localStorage.setItem(LOG, JSON.stringify([attempt('sum-to-n', 'easy', 1, { firstTry: 2, total: 3 })]));
   await act(async () => void open('#/sum-to-n/medium'));
   low = true;
   fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
@@ -177,7 +184,7 @@ test('a low result offers the same stage with the same code', async () => {
 
 test('a low result followed by a practice stage names that stage', async () => {
   // Sent back from Hard to Pre-Hard, with Uji suggested first.
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('fizzbuzz', 'medium', 1), attempt('fizzbuzz', 'challenge', 2)]));
+  localStorage.setItem(LOG, JSON.stringify([attempt('fizzbuzz', 'medium', 1), attempt('fizzbuzz', 'challenge', 2)]));
   await act(async () => void open('#/fizzbuzz/hard'));
   fail = true;
   fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
@@ -193,14 +200,14 @@ test('the worked example of the ladder stage is not put in front of Uji', async 
     attempt('fizzbuzz', 'hard', 3, { passed: false, firstTry: 0 }),
   ];
   expect(lessonState(log, 'fizzbuzz')).toMatchObject({ showExample: true, ladder: 'prehard', tier: 'test' });
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(log));
+  localStorage.setItem(LOG, JSON.stringify(log));
   await act(async () => void open('#/fizzbuzz/test'));
   expect(await screen.findByRole('button', { name: 'selesaikan' })).toBeTruthy();
   expect(screen.queryByText('contoh jadi')).toBeNull();
 });
 
 test('the worked example opens in front of the ladder stage it is meant for', async () => {
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([
+  localStorage.setItem(LOG, JSON.stringify([
     attempt('fizzbuzz', 'medium', 1),
     attempt('fizzbuzz', 'challenge', 2),
     attempt('fizzbuzz', 'hard', 3, { passed: false, firstTry: 0 }),
@@ -210,7 +217,7 @@ test('the worked example opens in front of the ladder stage it is meant for', as
 });
 
 test('the skill row averages the share of first-try answers per skill', () => {
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([
+  localStorage.setItem(LOG, JSON.stringify([
     attempt('fizzbuzz', 'read', 1, { firstTry: 1, total: 4 }),
     attempt('sum-to-n', 'easy', 2, { firstTry: 1, total: 2 }),
     attempt('sum-to-n', 'medium', 3, { firstTry: 4, total: 4 }),
@@ -221,13 +228,13 @@ test('the skill row averages the share of first-try answers per skill', () => {
 });
 
 test('a review link turns into an unseen sibling problem', async () => {
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('two-sum', 'hard', Date.now() - 3 * DAY)]));
+  localStorage.setItem(LOG, JSON.stringify([attempt('two-sum', 'hard', Date.now() - 3 * DAY)]));
   await act(async () => void open('#/two-sum/ulasan'));
   await vi.waitFor(() => expect(location.hash).toBe('#/two-sum/hard/contains-duplicate'));
 });
 
 test('mastery reached through a review is announced', async () => {
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([attempt('two-sum', 'hard', Date.now() - 3 * DAY, { help: true })]));
+  localStorage.setItem(LOG, JSON.stringify([attempt('two-sum', 'hard', Date.now() - 3 * DAY, { help: true })]));
   await act(async () => void open('#/two-sum/hard/contains-duplicate'));
   fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
   expect(screen.getByRole('status').textContent).toContain('Dikuasai: Hard lulus tanpa bantuan.');
