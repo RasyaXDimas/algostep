@@ -105,7 +105,7 @@ function checkChange(lesson: AlgorithmLesson, task: ChangeTask, at: string, prob
 
   const hinted = [...Object.keys(task.lineHints), ...Object.keys(task.alsoOk ?? {})].map(Number);
   const marked = [...task.edits.map((e) => e.line), ...hinted];
-  if (Object.keys(task.lineHints).length < 2) problems.push(`${at}: needs 2 line hints`);
+  if (hinted.length < 2) problems.push(`${at}: needs 2 line hints`);
   if (new Set(marked).size !== marked.length) problems.push(`${at}: a line is listed twice`);
   for (const n of marked) if (!tappable(lines[n - 1])) problems.push(`${at}: line ${n} cannot be tapped`);
 

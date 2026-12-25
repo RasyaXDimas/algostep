@@ -2,7 +2,7 @@ import type { AlgorithmLesson, AtomicStep, TraceFrame } from '../../types/curric
 import { addPath, codeLines, slot } from './helpers';
 
 const mission =
-  'Lengkapi `hapusDuplikat(arr)`: kembalikan array tanpa nilai ganda, urutan kemunculan pertama dipertahankan.';
+  'Kembalikan array tanpa nilai ganda, urutan kemunculan pertama dipertahankan.';
 const array = [3, 1, 3, 2];
 
 const trace: TraceFrame[] = [
@@ -239,7 +239,7 @@ const lesson: AlgorithmLesson = {
         }),
         slot('Telusuri semua nilai.', 'for (const x of arr)', {
           'for (const x in arr)': '`for...in` memberi key string, bukan nilai.',
-          'while (const x of arr)': '`while` tidak punya bentuk `of`.',
+          'for (const x of arr.slice(1))': 'Isi pertama terlewat.',
           'for (const arr of x)': 'Terbalik: `x` elemennya, `arr` sumbernya.',
         }),
         slot('Syarat untuk menyimpan?', 'if (!hasil.includes(x))', {
@@ -475,6 +475,108 @@ const lesson: AlgorithmLesson = {
       ],
       trace: indexTrace,
     }],
+  },
+  practice: {
+    read: {
+      args: [[3, 1, 3, 2]],
+      predict: { answer: [3, 1, 2], wrong: [[3, 1, 3, 2], [1, 2]] },
+      purpose: slot('`hasil` dipakai untuk menyimpan apa?', 'Tiap nilai yang berbeda, masing-masing sekali', {
+        'Semua nilai yang sudah dibaca': 'Nilai yang sudah ada dilewati, jadi tidak semuanya masuk.',
+        'Hanya nilai yang muncul lebih dari sekali': '`1` hanya muncul sekali, tapi tetap masuk `hasil`.',
+      }),
+      frameLines: [[2], [3, 4, 5], [3, 4, 5], [3, 4], [3, 4, 5], [8]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 1,
+        option: 'for (const x of arr.slice(1))',
+        inputs: [
+          { args: [[3, 3, 1]], got: [3, 1], expected: [3, 1] },
+          { args: [[1, 2, 2]], got: [2], expected: [1, 2] },
+          { args: [[5, 5]], got: [5], expected: [5] },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 4,
+        option: 'return arr',
+        inputs: [
+          { args: [[5, 6, 7]], got: [5, 6, 7], expected: [5, 6, 7] },
+          { args: [[1, -1]], got: [1, -1], expected: [1, -1] },
+          { args: [[8, 9, 8]], got: [8, 9, 8], expected: [8, 9] },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Sekarang yang dibuang hanya kembar yang bersebelahan. Contoh: `[1, 1, 2, 1]` → `[1, 2, 1]`.',
+        tests: [
+          { args: [[1, 1, 2, 1]], expected: [1, 2, 1] },
+          { args: [[3, 1, 3]], expected: [3, 1, 3] },
+          { args: [[0, 0, 0]], expected: [0] },
+          { args: [[]], expected: [] },
+        ],
+        edits: [
+          {
+            line: 4,
+            answer: 'if (hasil[hasil.length - 1] !== x) {',
+            wrongHints: {
+              'if (hasil[0] !== x) {': 'Yang dibandingkan isi pertama `hasil`, bukan yang terakhir disimpan.',
+              'if (hasil[hasil.length] !== x) {': 'Posisi itu selalu kosong, jadi semua nilai disimpan.',
+            },
+          },
+        ],
+        lineHints: {
+          1: 'Masukannya tetap satu array.',
+          2: 'Penampungnya tetap mulai kosong.',
+        },
+        alsoOk: {
+          3: 'Bisa juga di sini, tapi syaratnya harus ikut diganti. Ada cara satu baris.',
+          5: 'Ikut diganti kalau perulangannya memakai nomor posisi. Tapi ada cara satu baris.',
+          8: 'Bisa juga di sini dengan `filter`, tapi perulangannya jadi tidak terpakai.',
+        },
+        missed: 'Coba `[1, 1, 2, 1]`. Angka `1` yang di ujung harus tetap ada.',
+        why: 'Cukup bandingkan dengan yang terakhir disimpan, bukan dengan seluruh isi `hasil`.',
+      },
+      {
+        request: 'Dari nilai yang kembar, yang disimpan sekarang yang paling akhir. Contoh: `[3, 1, 3, 2]` → `[1, 3, 2]`.',
+        tests: [
+          { args: [[3, 1, 3, 2]], expected: [1, 3, 2] },
+          { args: [[1, 2, 1]], expected: [2, 1] },
+          { args: [[4, 7]], expected: [4, 7] },
+          { args: [[5, 5]], expected: [5] },
+        ],
+        edits: [
+          {
+            line: 3,
+            answer: 'for (const x of [...arr].reverse()) {',
+            wrongHints: {
+              'for (const x of [...arr].sort()) {': 'Nilainya diurutkan dulu, urutan aslinya hilang.',
+              'for (const x of arr.slice(1)) {': 'Isi pertama dilewati, dan bacanya tetap dari depan.',
+            },
+          },
+          {
+            line: 5,
+            answer: 'hasil.unshift(x);',
+            wrongHints: {
+              'hasil.unshift(arr);': 'Yang disisipkan seluruh array, bukan satu nilai.',
+              'hasil.shift(x);': '`shift` membuang isi pertama, tidak menambah apa pun.',
+            },
+          },
+        ],
+        lineHints: {
+          1: 'Masukannya tetap satu array.',
+          2: 'Penampungnya tetap mulai kosong.',
+        },
+        alsoOk: {
+          4: 'Bisa juga di sini: simpan `x` kalau tidak muncul lagi. Tapi perlu nomor posisi.',
+          8: 'Bisa juga di sini, dengan membalik hasilnya atau memakai `lastIndexOf`.',
+        },
+        missed: 'Coba `[3, 1, 3, 2]`. Hasilnya harus `[1, 3, 2]`, urutannya juga.',
+        why: 'Dibaca dari belakang, yang ditemukan lebih dulu adalah yang paling akhir. `unshift` menaruhnya di depan supaya urutannya tidak terbalik.',
+      },
+    ],
   },
   siblings: [
     {

@@ -2,7 +2,7 @@ import type { AlgorithmLesson, AtomicStep, TraceFrame } from '../../types/curric
 import { addPath, codeLines, slot } from './helpers';
 
 const mission =
-  'Lengkapi `isPalindrom(str)`: `true` jika teks sama dibaca dari depan maupun belakang (huruf besar/kecil dibedakan).';
+  'Kembalikan `true` jika teks sama dibaca dari depan maupun belakang (huruf besar/kecil dibedakan).';
 const array = [...'abcdba'];
 
 const trace: TraceFrame[] = [
@@ -480,6 +480,86 @@ const lesson: AlgorithmLesson = {
       ],
       trace: mirrorTrace,
     }],
+  },
+  practice: {
+    read: {
+      args: ['abcdba'],
+      predict: { answer: false, wrong: [true] },
+      purpose: slot('`left` dipakai untuk menyimpan apa?', 'Posisi huruf yang dibaca dari depan', {
+        'Huruf yang dibaca dari depan': '`left` berisi angka. Hurufnya diambil dengan `str[left]`.',
+        'Posisi huruf yang dibaca dari belakang': 'Posisi dari belakang disimpan di `right`.',
+      }),
+      frameLines: [[2, 3], [4, 5, 8, 9], [4, 5, 8, 9], [4, 5, 6]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 2,
+        option: 'if (left < right)',
+        inputs: [
+          { args: ['abba'], got: true, expected: true },
+          { args: ['abca'], got: true, expected: false },
+          { args: ['abcd'], got: false, expected: false },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 4,
+        option: 'break',
+        inputs: [
+          { args: ['abcba'], got: true, expected: true },
+          { args: ['abccba'], got: true, expected: true },
+          { args: ['abcbda'], got: true, expected: false },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Teksnya sekarang boleh berisi angka dan spasi, dan semuanya ikut dibandingkan. Contoh: `1 2 1` → `true`.',
+        tests: [
+          { args: ['1 2 1'], expected: true },
+          { args: ['12 1'], expected: false },
+          { args: ['1 21'], expected: false },
+          { args: ['2002'], expected: true },
+        ],
+        edits: [],
+        lineHints: {
+          1: 'Angka dan spasi di dalam teks tetap bagian dari teks yang sama.',
+          3: 'Spasi ikut dihitung `length`, jadi ujung kanannya sudah tepat.',
+          5: '`!==` membandingkan angka dan spasi sama seperti huruf.',
+        },
+        why: 'Tidak ada yang perlu diganti. Angka dan spasi di dalam teks dibaca dan dibandingkan seperti huruf.',
+      },
+      {
+        request: 'Huruf besar dan kecil sekarang dianggap sama. Contoh: `Kodok` → `true`.',
+        tests: [
+          { args: ['Kodok'], expected: true },
+          { args: ['kodoK'], expected: true },
+          { args: ['AbBa'], expected: true },
+          { args: ['Kodak'], expected: false },
+        ],
+        edits: [
+          {
+            line: 5,
+            answer: 'if (str[left].toLowerCase() !== str[right].toLowerCase()) {',
+            wrongHints: {
+              'if (str[left].toLowerCase() !== str[right]) {': 'Huruf dari belakang tidak dikecilkan, jadi `kodoK` masih dijawab `false`.',
+              'if (str.toLowerCase() !== str) {': 'Yang dibandingkan seluruh teks, bukan dua huruf di kedua ujung.',
+            },
+          },
+        ],
+        lineHints: {
+          2: 'Posisi awalnya tetap. Yang berubah cara membandingkan hurufnya.',
+          4: 'Kedua posisi tetap bergerak sampai bertemu.',
+          8: 'Melangkah ke tengah tetap sama.',
+        },
+        alsoOk: {
+          6: 'Bisa juga di sini, tapi lebih jelas kalau syarat yang membandingkan hurufnya yang diganti.',
+        },
+        missed: 'Coba `"kodoK"` dan `"Kodak"`. Jawabannya harus `true` dan `false`.',
+        why: '`toLowerCase()` mengecilkan kedua huruf sebelum dibandingkan, jadi `K` dan `k` dianggap sama.',
+      },
+    ],
   },
   siblings: [
     {

@@ -452,6 +452,108 @@ const lesson: AlgorithmLesson = {
       trace: pairTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [[3, -5, 4, -1, 2, -6]],
+      predict: { answer: 5, wrong: [4, 9] },
+      purpose: slot('`sekarang` dipakai untuk menyimpan apa?', 'Jumlah terbesar deretan yang berakhir di angka ini', {
+        'Jumlah terbesar yang pernah ditemukan': 'Rekor itu disimpan di `terbaik`. `sekarang` bisa turun lagi.',
+        'Jumlah semua angka yang sudah dilihat': '`sekarang` bisa membuang angka lama dan mulai baru.',
+      }),
+      frameLines: [[2, 3], [4, 5, 6], [4, 5, 6], [4, 5, 6], [4, 5, 6], [4, 5, 6, 8]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 2,
+        option: 'sekarang = sekarang + arr[i]',
+        inputs: [
+          { args: [[5, -8, 3]], got: 5, expected: 5 },
+          { args: [[-2, 4, 1]], got: 3, expected: 5 },
+          { args: [[4, -1, 2]], got: 5, expected: 5 },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 3,
+        option: 'terbaik = sekarang',
+        inputs: [
+          { args: [[-4, 5]], got: 5, expected: 5 },
+          { args: [[2, -5, 6]], got: 6, expected: 6 },
+          { args: [[5, -9, 2]], got: 2, expected: 5 },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Sekarang cari jumlah yang paling kecil dari deretan angka yang bersebelahan.',
+        tests: [
+          { args: [[2, -3, 1, -4, 5]], expected: -6 },
+          { args: [[-2, -3]], expected: -5 },
+          { args: [[4, 1, 3]], expected: 1 },
+          { args: [[-5, 9]], expected: -5 },
+        ],
+        edits: [
+          {
+            line: 5,
+            answer: 'sekarang = Math.min(arr[i], sekarang + arr[i]);',
+            wrongHints: {
+              'sekarang = Math.min(arr[i], sekarang);': 'Angka tidak pernah dijumlahkan, jadi deretannya cuma satu angka.',
+              'sekarang = sekarang + arr[i];': 'Tidak pernah mulai baru, angka positif di depan ikut terbawa.',
+            },
+          },
+          {
+            line: 6,
+            answer: 'terbaik = Math.min(terbaik, sekarang);',
+            wrongHints: {
+              'terbaik = sekarang;': 'Rekor lama tertimpa, yang tersisa hanya deretan terakhir.',
+              'terbaik = Math.min(terbaik, arr[i]);': 'Yang dicatat hanya satu angka, bukan jumlah deretan.',
+            },
+          },
+        ],
+        lineHints: {
+          2: 'Deretan pertama tetap berisi angka pertama.',
+          3: 'Angka pertama juga rekor awal yang pas untuk jumlah terkecil.',
+          4: 'Semua angka tetap perlu diperiksa satu per satu.',
+          8: '`terbaik` tetap yang dikembalikan. Yang perlu berubah adalah cara mengisinya.',
+        },
+        missed: 'Coba `[2, -3, 1, -4, 5]`. Jawabannya harus `-6`.',
+        why: 'Di dua tempat memilih, pilih yang lebih kecil: saat memutuskan lanjut atau mulai baru, dan saat mencatat rekor.',
+      },
+      {
+        request: 'Sekarang boleh tidak mengambil angka sama sekali, dan jumlahnya `0`. Jadi hasilnya tidak pernah di bawah `0`. Misalnya `[-4, -2]` menghasilkan `0`.',
+        tests: [
+          { args: [[-4, -2]], expected: 0 },
+          { args: [[7, -9]], expected: 7 },
+          { args: [[7]], expected: 7 },
+          { args: [[-3]], expected: 0 },
+          { args: [[3, -5, 4, -1, 2, -6]], expected: 5 },
+        ],
+        edits: [
+          {
+            line: 3,
+            answer: 'let terbaik = Math.max(0, arr[0]);',
+            wrongHints: {
+              'let terbaik = 0;': 'Angka pertama tidak ikut dicatat: `[7, -9]` menghasilkan `0`.',
+              'let terbaik = Math.min(0, arr[0]);': '`min` memilih yang lebih kecil, jadi rekor awalnya bisa negatif.',
+            },
+          },
+        ],
+        lineHints: {
+          1: 'Masukannya tetap sama. Yang berubah hanya batas bawah hasilnya.',
+        },
+        alsoOk: {
+          2: 'Bisa juga di sini, dengan mulai dari `0`. Tapi perulangannya dan satu baris lain harus ikut diganti.',
+          4: 'Bisa juga di sini, dengan mengulang dari angka pertama. Tapi dua baris lain harus ikut diganti.',
+          5: 'Bisa juga di sini, tapi nilai awal `sekarang` dan perulangannya harus ikut diganti.',
+          6: 'Bisa juga di sini, dengan ikut membandingkan `0`. Tapi nilai awal `sekarang` dan perulangannya harus ikut diganti.',
+          8: 'Bisa juga di sini dengan membatasi hasil akhirnya. Tapi coba buat `terbaik` benar sejak awal.',
+        },
+        missed: 'Coba `[-4, -2]` dan `[7, -9]`. Jawabannya harus `0` dan `7`.',
+        why: 'Tanpa mengambil angka pun jumlahnya `0`, jadi rekor awal tidak boleh di bawah `0`. Angka pertama tetap ikut dibandingkan.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'house-robber',
