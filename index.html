@@ -17,6 +17,21 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Opening screen, see src/splash.css. Here and not in the app, so it is there before the app has loaded. -->
+    <div id="splash" aria-hidden="true">
+      <i style="--i: 0"></i><i style="--i: 1"></i><i style="--i: 2"></i>
+      <div class="splash-mark">
+        <div class="splash-steps">
+          <b style="--i: 0"></b><b style="--i: 1"></b><b style="--i: 2"></b>
+          <div class="splash-ring"></div>
+          <div class="splash-x"><div class="splash-y"></div></div>
+        </div>
+        <div class="splash-name">
+          <span style="--i: 0">A</span><span style="--i: 1">l</span><span style="--i: 2">g</span><span style="--i: 3">o</span><span style="--i: 4">S</span><span style="--i: 5">t</span><span style="--i: 6">e</span><span style="--i: 7">p</span>
+        </div>
+        <div class="splash-line">Selangkah demi selangkah</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -10,4 +10,11 @@
   document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
     meta.content = dark ? '#0a0a0a' : '#ffffff';
   });
+  // The opening screen plays once per visit, and never for someone who asked for less motion.
+  try {
+    if (!sessionStorage.getItem('algostep_splash') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      sessionStorage.setItem('algostep_splash', '1');
+      document.documentElement.classList.add('splash');
+    }
+  } catch (blocked) {}
 })();
