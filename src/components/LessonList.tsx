@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, LockIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { StageProgress } from '@/components/StageProgress';
 import { CHAPTERS, lessonIds, LESSONS, lessonsIn } from '@/data/lessons';
@@ -18,7 +18,13 @@ const isDone = (state: LessonState) => state.status === 'done' || state.status =
 
 const row = 'flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50';
 
-function LessonRow({ entry: { lesson, number, state }, attempts, now }: { entry: Entry; attempts: Log; now: number }) {
+interface ListProps {
+  attempts: Log;
+  /** The language is not installed yet: every lesson leads to the offer to do that. */
+  locked: boolean;
+}
+
+function LessonRow({ entry: { lesson, number, state }, attempts, now, locked }: ListProps & { entry: Entry; now: number }) {
   const parked = state.parkedUntil > now;
   return (
     <li>
@@ -35,7 +41,9 @@ function LessonRow({ entry: { lesson, number, state }, attempts, now }: { entry:
           </span>
           {parked && <span className="block text-xs text-muted-foreground lg:shrink-0">Disimpan sampai {shortDate(state.parkedUntil)}</span>}
         </span>
-        {isDone(state) ? (
+        {locked ? (
+          <LockIcon role="img" aria-label="Terkunci" className="size-4 shrink-0 text-muted-foreground" />
+        ) : isDone(state) ? (
           <span className="flex shrink-0 items-center gap-1 text-xs">
             {state.status === 'mastered' && <CheckIcon aria-hidden className="size-3.5" />}
             {state.status === 'mastered' ? 'Dikuasai' : 'Selesai'}
@@ -60,7 +68,7 @@ const Fold = ({ children }: { children: ReactNode }) => (
 );
 
 /** All lessons by chapter. The chapter to go on with starts open, and finished lessons take one row. */
-export function LessonList({ attempts, lang }: { attempts: Log; lang: Lang }) {
+export function LessonList({ attempts, lang, locked }: ListProps & { lang: Lang }) {
   const now = Date.now();
   const lessons = lessonsIn(lang);
   const chapters = Object.entries(CHAPTERS).flatMap(([chapter, name]) => {
@@ -86,7 +94,7 @@ export function LessonList({ attempts, lang }: { attempts: Log; lang: Lang }) {
     entries.length > 0 && (
       <ul>
         {entries.map((entry) => (
-          <LessonRow key={entry.lesson.id} entry={entry} attempts={attempts} now={now} />
+          <LessonRow key={entry.lesson.id} entry={entry} attempts={attempts} now={now} locked={locked} />
         ))}
       </ul>
     );

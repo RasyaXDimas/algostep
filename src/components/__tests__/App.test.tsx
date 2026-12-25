@@ -5,6 +5,7 @@ import App from '@/App';
 import { shortDate } from '@/components/LessonList';
 import type { StageProps } from '@/components/stage';
 import { lessonState, type Attempt } from '@/engine/learner';
+import { FILES } from '@/hooks/useInstall';
 import { href, parseRoute } from '@/hooks/useRoute';
 import { logKey, saveAccount } from '@/store/attempts';
 import type { Lang, TierKey } from '@/types/curriculum';
@@ -260,6 +261,7 @@ test('a new problem is explained with pictures first, and only once', async () =
 });
 
 test('each language has its own lessons and progress', async () => {
+  localStorage.setItem('algostep_installed_py', '/assets/pyodide-uji/');
   localStorage.setItem(LOG, JSON.stringify([attempt('fizzbuzz', 'hard', Date.now() - 10 * DAY), attempt('sum-to-n', 'hard', Date.now())]));
   open('#/');
   fireEvent.click(screen.getByRole('button', { name: 'Python' }));
@@ -280,32 +282,108 @@ test('each language has its own lessons and progress', async () => {
   expect(screen.getByRole('link', { name: 'Ulas sekarang' }).getAttribute('href')).toBe('#/fizzbuzz/ulasan');
 });
 
-test('Python starts loading in Pre-Hard, stays for Hard, and stops after that', async () => {
-  const log: string[] = [];
-  vi.stubGlobal('Worker', class {
-    constructor() {
-      log.push('mulai');
-    }
-    terminate() {
-      log.push('berhenti');
-    }
+describe('installing a language', () => {
+  /** The pictures come first, unless an earlier test has shown them. */
+  const LESSON = /^(Lewati|selesaikan)$/;
+  /** Stands in for the files: each comes in two halves, the second when `finish` is called. */
+  const download = () => {
+    const rest: (() => void)[] = [];
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      const file = Object.values(FILES).flat().find((f) => f.url === url);
+      if (!file) throw new Error('offline'); // the accounts service
+      urls.push(url);
+      const half = new Uint8Array(file.full * 512);
+      let part = 0;
+      return {
+        ok: true,
+        body: { getReader: () => ({ read: async () => {
+          if (part === 1) await new Promise<void>((resolve) => rest.push(resolve));
+          return part++ < 2 ? { done: false, value: half } : { done: true };
+        } }) },
+      };
+    });
+    return { urls, finish: () => act(async () => rest.forEach((resolve) => resolve())) };
+  };
+
+  test('lessons are locked until it is there, and then open by themselves', async () => {
+    const { urls, finish } = download();
+    open('#/');
+    expect(screen.queryByRole('img', { name: 'Terkunci' })).toBeNull(); // JavaScript needs nothing
+    fireEvent.click(screen.getByRole('button', { name: /^Python/ }));
+    expect(screen.getAllByRole('img', { name: 'Terkunci' })).toHaveLength(3);
+    expect(screen.getByText(/sekitar 5,5 MB/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Mulai' })).toBeNull();
+
+    // An address typed by hand is no way around it either.
+    await act(async () => void (location.hash = '#/py/longest-substring/medium'));
+    expect(await screen.findByText(/Soal ini masih terkunci/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: LESSON })).toBeNull();
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pasang Python' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sedang dipasang' }))); // a second tap changes nothing
+    expect(urls).toHaveLength(FILES.py.length);
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
+    expect(localStorage.getItem('algostep_installed_py')).toBeNull();
+
+    await finish();
+    expect(await screen.findByRole('button', { name: LESSON })).toBeTruthy();
+    expect(localStorage.getItem('algostep_installed_py')).toBeTruthy();
   });
-  try {
-    localStorage.setItem(LOG, JSON.stringify([attempt('fizzbuzz', 'read', 1, { lang: 'py' })]));
-    open('#/py/fizzbuzz/change');
-    await screen.findByRole('button', { name: 'selesaikan' });
-    expect(log).toEqual([]);
-    for (const tier of ['prehard', 'hard']) {
-      await act(async () => void (location.hash = `#/py/fizzbuzz/${tier}`));
-      await screen.findByRole('button', { name: 'selesaikan' });
-      expect(log).toEqual(['mulai']);
-    }
-    await act(async () => void (location.hash = '#/'));
-    await screen.findByRole('navigation', { name: 'Daftar soal' });
-    expect(log).toEqual(['mulai', 'berhenti']);
-  } finally {
-    vi.unstubAllGlobals();
-  }
+
+  test('one file that fails ends the install, also when another still sends something', async () => {
+    const [first] = FILES.py;
+    let send = () => {};
+    const read = () => new Promise((resolve) => (send = () => resolve({ done: false, value: new Uint8Array(first.full * 512) })));
+    vi.stubGlobal('fetch', async (url: string) =>
+      url === first.url ? { ok: true, body: { getReader: () => ({ read }) } } : { ok: false, status: 404 });
+    vi.resetModules(); // the test above has installed Python
+    const { install, useInstall } = await import('@/hooks/useInstall');
+    const State = () => <output>{useInstall('py').state}</output>;
+    render(<State />);
+    await act(() => install('py'));
+    await act(async () => send());
+    expect(screen.getByRole('status').textContent).toBe('failed');
+  });
+
+  test.each(['does not answer', 'breaks'])('a language that came in but %s when started stays locked', async (how) => {
+    vi.useFakeTimers();
+    const closed = vi.fn();
+    vi.stubGlobal('Worker', class {
+      onerror = () => {};
+      terminate = closed;
+      constructor() {
+        if (how === 'breaks') queueMicrotask(() => this.onerror());
+      }
+    });
+    const { finish } = download();
+    vi.resetModules();
+    const { install, useInstall } = await import('@/hooks/useInstall');
+    const State = () => <output>{useInstall('py').state}</output>;
+    render(<State />);
+    act(() => void install('py'));
+    await finish();
+    await finish();
+    await act(() => vi.advanceTimersByTimeAsync(180_000));
+    vi.useRealTimers();
+    expect(screen.getByRole('status').textContent).toBe('failed');
+    expect(closed).toHaveBeenCalled();
+    expect(localStorage.getItem('algostep_installed_py')).toBeNull();
+  });
+
+  test('a download that breaks off keeps the lock and can be repeated', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+    open('#/ts/valid-parentheses/medium');
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Pasang TypeScript' })));
+    expect(screen.getByRole('alert').textContent).toContain('gagal dipasang');
+    expect(screen.queryByRole('button', { name: LESSON })).toBeNull();
+
+    const { finish } = download();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' })));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await finish();
+    expect(await screen.findByRole('button', { name: LESSON })).toBeTruthy();
+  });
 });
 
 test('a lesson that cannot load says so instead of spinning', async () => {

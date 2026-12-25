@@ -1,8 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { AccountScreen } from '@/components/AccountScreen';
 import { HomeScreen } from '@/components/HomeScreen';
+import { LockedLesson } from '@/components/Install';
 import { LessonScreen } from '@/components/LessonScreen';
 import { LESSONS } from '@/data/lessons';
+import { useInstall } from '@/hooks/useInstall';
 import { useProgress } from '@/hooks/useProgress';
 import { attemptsIn } from '@/engine/learner';
 import { chooseLang, useLang, useRoute } from '@/hooks/useRoute';
@@ -38,6 +40,7 @@ export default function App() {
   const progress = useProgress();
   const { attempts, account, sync, record } = progress;
   const lang = useLang();
+  const installed = useInstall(lang).state === 'ready';
   const log = useMemo(() => attemptsIn(attempts, lang), [attempts, lang]);
   // Home and the next visit stay in the language of the lesson opened last.
   const opened = route.screen === 'lesson' ? route.lang : null;
@@ -64,5 +67,6 @@ export default function App() {
     return <AccountScreen progress={progress} invite={route.screen === 'account' ? route.invite : undefined} />;
   }
   if (route.screen === 'home') return <HomeScreen attempts={log} all={attempts} lang={lang} account={account} />;
+  if (route.lang !== 'js' && !installed) return <LockedLesson lang={route.lang} lessonId={route.lessonId} />;
   return <LessonScreen route={route} attempts={log} onAttempt={record} />;
 }

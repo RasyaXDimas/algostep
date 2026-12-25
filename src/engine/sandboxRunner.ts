@@ -48,7 +48,7 @@ export function closeEngine(lang: Lang): void {
   open.delete(lang);
 }
 
-/** Starts the download early. Resolves to false when it failed; the next run tries again. */
+/** Starts the language ahead of the first run. Resolves to false when it failed; the next run tries again. */
 export async function warmUp(lang: Lang): Promise<boolean> {
   if (lang === 'js' || typeof Worker === 'undefined') return true;
   const engine = engineFor(lang);

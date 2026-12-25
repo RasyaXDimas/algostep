@@ -16,7 +16,6 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTi
 import { Skeleton } from '@/components/ui/skeleton';
 import { WorkedExample } from '@/components/WorkedExample';
 import { lessonIds, loadLesson, metaOf, tiersOf, titleOf } from '@/data/lessons';
-import { closeEngine, warmUp } from '@/engine/sandboxRunner';
 import { isLow, LADDER, lessonState, nextStep, reviewProblem, type Attempt, type Log } from '@/engine/learner';
 import { currentLang, href, type Route } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
@@ -369,14 +368,6 @@ export function LessonScreen({ route, attempts, onAttempt }: LessonScreenProps) 
   const [ended, setEnded] = useState('');
   if (ended && ended !== visit) setEnded('');
   const { tier: suggested, reviewDue } = lessonState(attempts, lessonId);
-
-  // Python can take over a minute on a slow line. Started during Pre-Hard, it is usually there when Hard opens.
-  const needsEngine = tier === 'prehard' || tier === 'hard';
-  useEffect(() => {
-    if (!needsEngine) return;
-    void warmUp(lang);
-    return () => closeEngine(lang);
-  }, [needsEngine, lang]);
 
   // A link to the address already open fires no hashchange, so remount by hand.
   const onGo = (event: MouseEvent, target: string) => {

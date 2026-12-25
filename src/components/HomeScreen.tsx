@@ -1,4 +1,5 @@
-import { ChevronRightIcon, RotateCcwIcon } from 'lucide-react';
+import { ChevronRightIcon, DownloadIcon, LoaderCircleIcon, RotateCcwIcon } from 'lucide-react';
+import { InstallCard } from '@/components/Install';
 import { LessonList } from '@/components/LessonList';
 import { SkillIcon } from '@/components/SkillIcon';
 import { StageProgress } from '@/components/StageProgress';
@@ -6,11 +7,25 @@ import { ThemeButton } from '@/components/ThemeButton';
 import { buttonVariants } from '@/components/ui/button';
 import { lessonIds, metaOf, titleOf } from '@/data/lessons';
 import { attemptsIn, dueReviews, nextStep, skillScores, type Attempt, type Log } from '@/engine/learner';
+import { useInstall } from '@/hooks/useInstall';
 import { ACCOUNT_HREF, chooseLang, href } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
 import { LANGS, SKILLS, TIER_CONFIG, type Lang, type SkillKey } from '@/types/curriculum';
 
 const longDate = (at: number) => new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(at);
+
+/** After the name of a language this device does not have yet. */
+function InstallMark({ lang }: { lang: Lang }) {
+  const { state } = useInstall(lang);
+  if (state === 'ready') return null;
+  const Icon = state === 'busy' ? LoaderCircleIcon : DownloadIcon;
+  return (
+    <>
+      <Icon aria-hidden className={cn('size-3.5', state === 'busy' && 'motion-safe:animate-spin')} />
+      <span className="sr-only">{state === 'busy' ? 'sedang dipasang' : 'belum terpasang'}</span>
+    </>
+  );
+}
 
 function LangSwitch({ lang }: { lang: Lang }) {
   return (
@@ -21,9 +36,10 @@ function LangSwitch({ lang }: { lang: Lang }) {
           type="button"
           aria-pressed={key === lang}
           onClick={() => chooseLang(key)}
-          className="min-h-11 flex-1 rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs"
+          className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs"
         >
           {LANGS[key]}
+          <InstallMark lang={key} />
         </button>
       ))}
     </div>
@@ -125,6 +141,8 @@ export interface HomeScreenProps {
 
 export function HomeScreen({ attempts, all, lang, account }: HomeScreenProps) {
   const now = Date.now();
+  const { state } = useInstall(lang);
+  const locked = state !== 'ready';
   // The first due review is already on the card above.
   const otherReviews = dueReviews(attempts, lessonIds(lang), now).slice(1);
   const elsewhere = (Object.keys(LANGS) as Lang[])
@@ -151,7 +169,10 @@ export function HomeScreen({ attempts, all, lang, account }: HomeScreenProps) {
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-12">
         <div className="flex flex-col gap-5 lg:sticky lg:top-6">
           <LangSwitch lang={lang} />
-          <Continue attempts={attempts} now={now} lang={lang} />
+          {lang !== 'js' && locked ? <InstallCard lang={lang} /> : <Continue attempts={attempts} now={now} lang={lang} />}
+          <p role="status" className="sr-only">
+            {lang !== 'js' && `${LANGS[lang]} ${locked ? 'belum siap, soalnya terkunci' : 'siap dipakai, soalnya terbuka'}`}
+          </p>
           {elsewhere.map(({ key, due }) => (
             <button
               key={key}
@@ -166,7 +187,7 @@ export function HomeScreen({ attempts, all, lang, account }: HomeScreenProps) {
               <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             </button>
           ))}
-          {otherReviews.length > 0 && (
+          {!locked && otherReviews.length > 0 && (
             <section aria-labelledby="ulasan">
               <h2 id="ulasan" className="px-1 pb-1 text-sm font-medium">
                 Ulasan lain hari ini ({otherReviews.length})
@@ -189,7 +210,7 @@ export function HomeScreen({ attempts, all, lang, account }: HomeScreenProps) {
           )}
           <Skills attempts={attempts} />
         </div>
-        <LessonList key={lang} attempts={attempts} lang={lang} />
+        <LessonList key={lang} attempts={attempts} lang={lang} locked={locked} />
       </div>
     </main>
   );

@@ -25,7 +25,6 @@ const SYMBOLS: Record<Lang, string[]> = {
   ts: [...`;=(){}:.+[]',-<>!%*&|/"`],
 };
 /** What the first run needs, measured compressed. */
-const DOWNLOAD: Record<Lang, string> = { js: '', py: 'sekitar 6 MB', ts: 'sekitar 1 MB' };
 const LEAVE_EDITOR = 'Di editor, Tab membuat indentasi. Untuk keluar, tekan Escape lalu Tab.';
 const LOOP_TEXT = 'Kodemu tidak berhenti: ada perulangan yang berjalan terus. Periksa syarat berhentinya dan nilai yang berubah tiap putaran.';
 
@@ -429,7 +428,7 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
       {outcome && next}
       {engine === 'loading' && (
         <p role="status" className="text-xs text-muted-foreground">
-          Menyiapkan {LANGS[lang]}, {DOWNLOAD[lang]}, cukup sekali. Kamu sudah bisa mulai menulis.
+          Menyiapkan {LANGS[lang]}, biasanya beberapa detik. Kamu sudah bisa mulai menulis.
         </p>
       )}
       {/* On touch screens this row and the symbol row take turns, so the editor keeps its height and "Jalankan" its place. */}
