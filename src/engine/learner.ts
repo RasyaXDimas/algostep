@@ -1,5 +1,4 @@
 import { TIER_CONFIG, WRITE_TIERS, type Lang, type SkillKey, type TierKey, type WriteTierKey } from '../types/curriculum';
-import { hasPractice } from '../data/lessons';
 
 /** One finished (or given up) stage. The whole ladder is computed from the list of these. */
 export interface Attempt {
@@ -148,7 +147,7 @@ export function lessonState(attempts: Log, lessonId: string): LessonState {
 
   const ladder = WRITE_TIERS[pos];
   let tier: TierKey = ladder;
-  if (box < 0 && hasPractice(lessonId)) {
+  if (box < 0) {
     const todo = (key: TierKey) => !log.some((a) => a.tier === key);
     if ((ladder === 'easy' || (known && ladder === 'medium')) && todo('read')) tier = 'read';
     else if (!known && (ladder === 'prehard' || ladder === 'hard')) tier = (['test', 'change'] as const).find(todo) ?? ladder;

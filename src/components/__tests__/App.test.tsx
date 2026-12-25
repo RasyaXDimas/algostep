@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import App from '@/App';
 import { shortDate } from '@/components/LessonList';
 import type { StageProps } from '@/components/stage';
+import { LESSONS } from '@/data/lessons';
 import { lessonState, type Attempt } from '@/engine/learner';
 import { FILES } from '@/hooks/useInstall';
 import { href, parseRoute } from '@/hooks/useRoute';
@@ -85,18 +86,17 @@ test('parseRoute accepts known addresses and sends everything else home', () => 
   expect(parseRoute('#/py/fizzbuzz/read')).toMatchObject({ lang: 'py', lessonId: 'fizzbuzz', tier: 'read' });
   expect(parseRoute('#/two-sum/hard/k-diff-pair')).toMatchObject({ tier: 'hard', problemId: 'k-diff-pair' });
   expect(parseRoute('#/two-sum/ulasan')).toMatchObject({ tier: 'ulasan' });
-  for (const bad of ['', '#', '#/', '#/py', '#/py/two-sum/easy', '#/rb/fizzbuzz/easy', '#/nope/easy', '#/two-sum', '#/two-sum/nope', '#/two-sum/easy/x', '#/two-sum/hard/', '#/two-sum/hard/a/b', 'two-sum/easy']) {
+  for (const bad of ['', '#', '#/', '#/py', '#/rb/fizzbuzz/easy', '#/nope/easy', '#/two-sum', '#/two-sum/nope', '#/two-sum/easy/x', '#/two-sum/hard/', '#/two-sum/hard/a/b', 'two-sum/easy']) {
     expect(parseRoute(bad)).toEqual({ screen: 'home' });
   }
   expect(parseRoute('#/fizzbuzz/change')).toMatchObject({ lessonId: 'fizzbuzz', tier: 'change' });
-  expect(parseRoute('#/two-sum/change')).toEqual({ screen: 'home' });
   expect(href('two-sum', 'hard', 'main')).toBe('#/two-sum/hard');
   expect(href('two-sum', 'hard', 'k-diff-pair')).toBe('#/two-sum/hard/k-diff-pair');
 });
 
-test('a new learner gets "Mulai" to the first Easy stage', () => {
+test('a new learner gets "Mulai" to the first stage', () => {
   open('#/');
-  expect(screen.getByRole('link', { name: 'Mulai' }).getAttribute('href')).toBe('#/sum-to-n/easy');
+  expect(screen.getByRole('link', { name: 'Mulai' }).getAttribute('href')).toBe('#/sum-to-n/read');
   expect(screen.getByText('Input mana yang membuatnya salah?')).toBeTruthy();
   expect(screen.queryByText('Benar di percobaan pertama')).toBeNull();
   expect(screen.getByRole('link', { name: 'Akun rasya' }).getAttribute('href')).toBe('#/akun');
@@ -143,7 +143,7 @@ test('the chapter in progress is the one that starts open', () => {
 test('the open chapter is that of the lesson to go on with, and progress from elsewhere closes none', async () => {
   localStorage.setItem(LOG, JSON.stringify([attempt('two-sum', 'hard', Date.now())]));
   open('#/');
-  expect(screen.getByRole('link', { name: 'Lanjut' }).getAttribute('href')).toBe('#/valid-anagram/easy');
+  expect(screen.getByRole('link', { name: 'Lanjut' }).getAttribute('href')).toBe('#/valid-anagram/read');
   expect(openChapters()).toEqual([expect.stringContaining('Pola Dasar LeetCode')]);
 
   localStorage.setItem(LOG, JSON.stringify([attempt('climbing-stairs', 'easy', Date.now())]));
@@ -161,7 +161,7 @@ test('a finished stage stays on screen, is saved and offers the next tier', asyn
   expect(JSON.parse(localStorage.getItem(LOG)!)).toMatchObject([{ lessonId: 'two-sum', tier: 'easy', kind: 'learn' }]);
 });
 
-test('a lesson with practice leads from Baca to Easy and counts nine stages', async () => {
+test('a lesson leads from Baca to Easy and counts nine stages', async () => {
   await act(async () => void open('#/fizzbuzz/read'));
   await skipIntro();
   fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
@@ -170,13 +170,6 @@ test('a lesson with practice leads from Baca to Easy and counts nine stages', as
   expect(screen.getByRole('link', { name: 'Lanjut: Easy' }).getAttribute('href')).toBe('#/fizzbuzz/easy');
   expect(screen.getByRole('button', { name: /Pilih tahap/ }).textContent).toContain('Tahap 1/9');
   expect(screen.getByRole('link', { current: 'page' }).textContent).toContain('Baca');
-});
-
-test('a lesson without practice lists six stages and no practice groups', async () => {
-  await act(async () => void open('#/two-sum/easy'));
-  expect(screen.getByRole('button', { name: /Pilih tahap/ }).textContent).toContain('Tahap 1/6');
-  expect(screen.queryByRole('link', { name: /Baca/ })).toBeNull();
-  expect(screen.getByRole('heading', { name: 'Tulis sendiri' })).toBeTruthy();
 });
 
 test('a low result offers the same stage with the same code', async () => {
@@ -260,13 +253,13 @@ test('a new problem is explained with pictures first, and only once', async () =
   expect(screen.queryByText('Soalnya begini')).toBeNull();
 });
 
-test('each language has its own lessons and progress', async () => {
+test('each language has its own progress', async () => {
   localStorage.setItem('algostep_installed_py', '/assets/pyodide-uji/');
   localStorage.setItem(LOG, JSON.stringify([attempt('fizzbuzz', 'hard', Date.now() - 10 * DAY), attempt('sum-to-n', 'hard', Date.now())]));
   open('#/');
   fireEvent.click(screen.getByRole('button', { name: 'Python' }));
   expect(screen.getByRole('link', { name: /Kurung/ }).getAttribute('href')).toBe('#/py/valid-parentheses/read');
-  expect(screen.queryByRole('link', { name: /Akumulasi/ })).toBeNull();
+  expect(screen.getByRole('link', { name: /Akumulasi/ }).textContent).toContain('Belum dimulai');
   // The review that is due in JavaScript stays one tap away.
   expect(screen.getByRole('button', { name: '1 ulasan menunggu di JavaScript' })).toBeTruthy();
 
@@ -352,7 +345,7 @@ describe('installing a language', () => {
     open('#/');
     expect(screen.queryByRole('img', { name: 'Terkunci' })).toBeNull(); // JavaScript needs nothing
     fireEvent.click(screen.getByRole('button', { name: /^Python/ }));
-    expect(screen.getAllByRole('img', { name: 'Terkunci' })).toHaveLength(3);
+    expect(screen.getAllByRole('img', { name: 'Terkunci' })).toHaveLength(LESSONS.length);
     expect(screen.getByText(/sekitar 5,5 MB/)).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Mulai' })).toBeNull();
 

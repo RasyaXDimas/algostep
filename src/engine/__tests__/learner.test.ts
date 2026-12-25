@@ -70,16 +70,16 @@ function random(seed: number) {
 }
 
 describe('ladder simulation', () => {
-  it('a strong learner reaches Hard on activity 4 and masters everything', () => {
+  it('a strong learner reaches Hard on activity 7 (three of them Baca, Uji and Ubah) and masters everything', () => {
     const r = simulate(() => pass(1));
-    expect(r.hardAt).toEqual(IDS.map(() => 4));
+    expect(r.hardAt).toEqual(IDS.map(() => 7));
     expect(r.mastered).toBe(8);
     expect(r.maxReviews).toBeLessThanOrEqual(LADDER.reviewsPerDay);
   });
 
   it('failing once on every tier still leads to mastery', () => {
     const r = simulate((_, n) => pass(n % 2 ? 0.8 : 0.4));
-    expect(r.hardAt).toEqual(IDS.map(() => 11));
+    expect(r.hardAt).toEqual(IDS.map(() => 14));
     expect(r.mastered).toBe(8);
   });
 
@@ -94,10 +94,11 @@ describe('ladder simulation', () => {
     expect(r.mastered).toBe(0);
   });
 
-  it('a learner who always fails, or always gives up on Hard, is moved to another lesson after 8 activities', () => {
-    expect(simulate(() => ({ score: 0, passed: false, help: false })).longestRun).toBeLessThanOrEqual(8);
+  it('a learner who always fails, or always gives up on Hard, is moved to another lesson after 8 activities on the ladder', () => {
+    // Baca, Uji and Ubah come once each and are not on the ladder.
+    expect(simulate(() => ({ score: 0, passed: false, help: false })).longestRun).toBeLessThanOrEqual(8 + 3);
     const stuck = simulate((tier) => (tier === 'hard' ? { score: 0, passed: false, help: true } : pass(0.8)));
-    expect(stuck.longestRun).toBeLessThanOrEqual(8);
+    expect(stuck.longestRun).toBeLessThanOrEqual(8 + 3);
     expect(stuck.mastered).toBe(0);
   });
 
@@ -134,13 +135,13 @@ describe('ladder rules', () => {
   });
 
   it('a successful jump ahead moves the learner there', () => {
-    expect(lessonState([attempt('challenge', 0.8)], 'a').tier).toBe('prehard');
+    expect(lessonState([attempt('challenge', 0.8)], 'a').ladder).toBe('prehard');
   });
 
   it('two low results in a row show the example and step down', () => {
     const log = [attempt('easy', 0.8), attempt('medium', 0.2)];
-    expect(lessonState(log, 'a')).toMatchObject({ tier: 'medium', showExample: false });
-    expect(lessonState([...log, attempt('medium', 0.2)], 'a')).toMatchObject({ tier: 'easy', showExample: true });
+    expect(lessonState(log, 'a')).toMatchObject({ ladder: 'medium', showExample: false });
+    expect(lessonState([...log, attempt('medium', 0.2)], 'a')).toMatchObject({ ladder: 'easy', showExample: true });
   });
 
   it('help on the original problem blocks mastery until a sibling is solved without help', () => {
@@ -192,9 +193,8 @@ describe('practice stages', () => {
   const toPrehard = [fizz('easy', 1), fizz('advanced', 1)];
   const practised = [...toPrehard, fizz('test', 1), fizz('change', 1)];
 
-  it('a new lesson starts with Baca only when it has practice', () => {
+  it('a new lesson starts with Baca', () => {
     expect(state()).toMatchObject({ tier: 'read', ladder: 'easy' });
-    expect(lessonState([], 'sum-to-n')).toMatchObject({ tier: 'easy', ladder: 'easy' });
   });
 
   it('a finished Baca is not suggested again, however low', () => {
@@ -245,10 +245,6 @@ describe('practice stages', () => {
       const { tier: _, status: before, ...same } = state(...log);
       const after = state(...mixed);
       expect(after, `run ${run}`).toMatchObject({ ...same, status: before === 'new' ? 'active' : before });
-      // A log from before the new stages gives the same ladder as a lesson without them.
-      const old = lessonState(log.map((a) => ({ ...a, lessonId: 'sum-to-n' })), 'sum-to-n');
-      expect(old.tier, `run ${run}`).toBe(same.ladder);
-      expect(old).toMatchObject({ ...same, status: before });
     }
   });
 });

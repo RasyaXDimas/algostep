@@ -208,6 +208,5 @@ function ReadStage({ lesson, task, attempts, before, onFinish, next }: StageProp
 }
 
 export function ReadStageView(props: StageProps) {
-  const task = props.lesson.practice?.read;
-  return task ? <ReadStage {...props} task={task} /> : null;
+  return <ReadStage {...props} task={props.lesson.practice.read} />;
 }

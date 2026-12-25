@@ -186,10 +186,6 @@ export interface LessonMeta {
   leetcode?: LeetCodeRef;
   /** What the problem asks for, in one plain sentence. */
   goal: string;
-  /** Has the stages Baca, Uji and Ubah. */
-  practice?: true;
-  /** Languages besides JavaScript. */
-  langs?: Lang[];
 }
 
 /** How a cell of a picture stands out: being looked at, part of the answer, wrong, not needed any more, or sea. */
@@ -302,7 +298,7 @@ export interface AlgorithmLesson {
   /** A second solution of the same problem, rotated in when a tier is repeated. */
   altTiers: Record<'medium' | 'advanced' | 'challenge', GuidedStage[]>;
   siblings: SiblingProblem[];
-  practice?: Practice;
+  practice: Practice;
 }
 
 /** Variants of a slot-fill tier: the main stage first, then each alt. */

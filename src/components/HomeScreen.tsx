@@ -5,7 +5,7 @@ import { SkillIcon } from '@/components/SkillIcon';
 import { StageProgress } from '@/components/StageProgress';
 import { ThemeButton } from '@/components/ThemeButton';
 import { buttonVariants } from '@/components/ui/button';
-import { lessonIds, metaOf, titleOf } from '@/data/lessons';
+import { LESSON_IDS, metaOf, titleOf } from '@/data/lessons';
 import { attemptsIn, dueReviews, nextStep, skillScores, type Attempt, type Log } from '@/engine/learner';
 import { useInstall } from '@/hooks/useInstall';
 import { ACCOUNT_HREF, chooseLang, href } from '@/hooks/useRoute';
@@ -46,8 +46,8 @@ function LangSwitch({ lang }: { lang: Lang }) {
   );
 }
 
-function Continue({ attempts, now, lang }: { attempts: Log; now: number; lang: Lang }) {
-  const step = nextStep(attempts, lessonIds(lang), now);
+function Continue({ attempts, now }: { attempts: Log; now: number }) {
+  const step = nextStep(attempts, LESSON_IDS, now);
   const card = 'flex flex-col gap-3 rounded-xl border bg-card p-4';
 
   if (step.type === 'rest') {
@@ -144,10 +144,10 @@ export function HomeScreen({ attempts, all, lang, account }: HomeScreenProps) {
   const { state } = useInstall(lang);
   const locked = state !== 'ready';
   // The first due review is already on the card above.
-  const otherReviews = dueReviews(attempts, lessonIds(lang), now).slice(1);
+  const otherReviews = dueReviews(attempts, LESSON_IDS, now).slice(1);
   const elsewhere = (Object.keys(LANGS) as Lang[])
     .filter((key) => key !== lang)
-    .map((key) => ({ key, due: dueReviews(attemptsIn(all, key), lessonIds(key), now).length }))
+    .map((key) => ({ key, due: dueReviews(attemptsIn(all, key), LESSON_IDS, now).length }))
     .filter(({ due }) => due > 0);
 
   return (
@@ -169,7 +169,7 @@ export function HomeScreen({ attempts, all, lang, account }: HomeScreenProps) {
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-12">
         <div className="flex flex-col gap-5 lg:sticky lg:top-6">
           <LangSwitch lang={lang} />
-          {lang !== 'js' && locked ? <InstallCard lang={lang} /> : <Continue attempts={attempts} now={now} lang={lang} />}
+          {lang !== 'js' && locked ? <InstallCard lang={lang} /> : <Continue attempts={attempts} now={now} />}
           <p role="status" className="sr-only">
             {lang !== 'js' && `${LANGS[lang]} ${locked ? 'belum siap, soalnya terkunci' : 'siap dipakai, soalnya terbuka'}`}
           </p>
@@ -210,7 +210,7 @@ export function HomeScreen({ attempts, all, lang, account }: HomeScreenProps) {
           )}
           <Skills attempts={attempts} />
         </div>
-        <LessonList key={lang} attempts={attempts} lang={lang} locked={locked} />
+        <LessonList key={lang} attempts={attempts} locked={locked} />
       </div>
     </main>
   );

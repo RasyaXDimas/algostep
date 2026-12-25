@@ -79,7 +79,22 @@ export function TraceQuiz({ lang, frames, onFrame, onDone }: TraceQuizProps) {
   return (
     <div className="flex flex-col gap-2">
       <div ref={ref} role="group" aria-label={`Langkah ${index + 1}`} tabIndex={-1} className="flex flex-col gap-2 rounded text-sm low:gap-1">
-        <p className="font-medium">{frame.stepLabel}</p>
+        {/* Going back sits up here, so the answers below get the room on small screens. */}
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            aria-label="Mundur"
+            className="-my-3 -ml-3 size-11 aria-disabled:cursor-default aria-disabled:opacity-30"
+            aria-disabled={index === 0}
+            onClick={() => index > 0 && go(index - 1)}
+          >
+            <ChevronLeftIcon aria-hidden />
+          </Button>
+          <p className="font-medium">{frame.stepLabel}</p>
+          <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
+            Langkah {index + 1} dari {frames.length}
+          </span>
+        </div>
         {answered && (
           <p
             role="status"
@@ -91,7 +106,7 @@ export function TraceQuiz({ lang, frames, onFrame, onDone }: TraceQuizProps) {
             )}
           >
             <Verdict aria-hidden className="size-5 shrink-0" />
-            <span>{renderMessage(`${right ? 'Benar' : 'Belum tepat'}, nilai \`${answered.variable}\` adalah \`${answered.answer}\`.`)}</span>
+            <span>{renderMessage(`${right ? 'Benar' : 'Belum tepat'}, \`${answered.variable}\` berisi \`${answered.answer}\`.`)}</span>
           </p>
         )}
         <Snapshot frame={frame} previous={frames[index - 1]} lang={lang} />
@@ -103,12 +118,16 @@ export function TraceQuiz({ lang, frames, onFrame, onDone }: TraceQuizProps) {
           <p className="border-t pt-2 text-sm font-medium">
             {renderMessage(`Setelah ${frames[open.frame].stepLabel}, berapa nilai \`${open.variable}\`?`)}
           </p>
-          <div className={cn('grid gap-2', longest <= 24 && 'lg:grid-cols-3', longest > 14 ? 'grid-cols-1' : longest > 8 ? 'grid-cols-2' : 'grid-cols-3')}>
+          {/* As many next to each other as fit on one line each. */}
+          <div
+            className="grid gap-2 font-mono text-sm max-[389px]:text-xs"
+            style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, max(4rem, ${longest}ch + 1.25rem)), 1fr))` }}
+          >
             {open.options.map((option) => (
               <Button
                 key={`${open.frame} ${option}`}
                 variant="outline"
-                className="h-auto min-h-12 min-w-0 border-b-4 font-mono whitespace-normal wrap-anywhere active:border-b-2"
+                className="h-auto min-h-12 min-w-0 border-b-4 px-2 text-[length:inherit] whitespace-normal wrap-anywhere active:border-b-2"
                 onClick={() => {
                   const given = { ...answers, [open.frame]: option };
                   setAnswers(given);
@@ -123,29 +142,22 @@ export function TraceQuiz({ lang, frames, onFrame, onDone }: TraceQuizProps) {
         </>
       )}
 
-      <div className="flex items-center justify-between gap-2">
-        <Button variant="outline" className="h-11 aria-disabled:cursor-default aria-disabled:opacity-50" aria-disabled={index === 0} onClick={() => index > 0 && go(index - 1)}>
-          <ChevronLeftIcon aria-hidden /> Mundur
+      {!open && (
+        <Button
+          variant="outline"
+          // Stays in sight when the step is taller than the panel.
+          className="sticky bottom-0 h-11 w-full bg-background aria-disabled:cursor-default aria-disabled:text-muted-foreground dark:bg-background"
+          aria-disabled={last}
+          onClick={() => {
+            if (last) return;
+            go(index + 1);
+            // The button is about to be replaced by a question; keep focus in the quiz.
+            if (questionAfter(index + 1)) ref.current?.focus();
+          }}
+        >
+          Maju <ChevronRightIcon aria-hidden />
         </Button>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          Langkah {index + 1} dari {frames.length}
-        </span>
-        {!open && (
-          <Button
-            variant="outline"
-            className="h-11 aria-disabled:cursor-default aria-disabled:opacity-50"
-            aria-disabled={last}
-            onClick={() => {
-              if (last) return;
-              go(index + 1);
-              // The button is about to be replaced by a question; keep focus in the quiz.
-              if (questionAfter(index + 1)) ref.current?.focus();
-            }}
-          >
-            Maju <ChevronRightIcon aria-hidden />
-          </Button>
-        )}
-      </div>
+      )}
     </div>
   );
 }

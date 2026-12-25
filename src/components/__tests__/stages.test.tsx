@@ -145,12 +145,6 @@ it('Easy shows the example calls, and no trace when the lesson has practice', ()
   expect(panel().queryByText(/Langkah 1 dari/)).toBeNull();
 });
 
-it('Easy still ends with the run-through in a lesson without practice', () => {
-  render(<GuidedStageView lesson={lesson} tier="easy" attempts={[]} before={[]} onFinish={vi.fn()} next={null} />);
-  for (const blank of lesson.tiers.easy.blanks) pick(blank.answer);
-  expect(panel().getByText(/Langkah 1 dari/)).toBeTruthy();
-});
-
 it('a tappable CodePanel makes lines with text buttons and reports the 1-based line', () => {
   const source = ['function f(n) {', '  if (n) {', '  }', '  return 0;', '});'];
   const onLine = vi.fn();

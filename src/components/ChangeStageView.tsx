@@ -155,6 +155,5 @@ function ChangeStage({ lesson, tasks, attempts, before, onFinish, next }: StageP
 }
 
 export function ChangeStageView(props: StageProps) {
-  const tasks = props.lesson.practice?.change;
-  return tasks ? <ChangeStage {...props} tasks={tasks} /> : null;
+  return <ChangeStage {...props} tasks={props.lesson.practice.change} />;
 }

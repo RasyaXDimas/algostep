@@ -8,16 +8,16 @@ import { PreHardStageView } from '@/components/PreHardStageView';
 import { ReadStageView } from '@/components/ReadStageView';
 import { SkillIcon } from '@/components/SkillIcon';
 import type { StageProps, StageResult } from '@/components/stage';
-import { passedTiers, stageGroups, StageProgress } from '@/components/StageProgress';
+import { passedTiers, StageProgress } from '@/components/StageProgress';
 import { TestStageView } from '@/components/TestStageView';
 import { ThemeButton } from '@/components/ThemeButton';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WorkedExample } from '@/components/WorkedExample';
-import { lessonIds, loadLesson, metaOf, tiersOf, titleOf } from '@/data/lessons';
+import { LESSON_IDS, loadLesson, metaOf, titleOf } from '@/data/lessons';
 import { isLow, LADDER, lessonState, nextStep, reviewProblem, type Attempt, type Log } from '@/engine/learner';
-import { currentLang, href, type Route } from '@/hooks/useRoute';
+import { href, type Route } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
 import { LANGS, STAGE_GROUPS, TIER_CONFIG, TIER_ORDER, WRITE_TIERS, type AlgorithmLesson, type TierKey } from '@/types/curriculum';
 
@@ -84,7 +84,7 @@ interface NextProps {
 }
 
 function NextActions({ before, attempts, done, here, onGo }: NextProps) {
-  const step = nextStep(attempts, lessonIds(currentLang()), done.at);
+  const step = nextStep(attempts, LESSON_IDS, done.at);
   let target = href();
   let label = 'Kembali ke beranda';
   let extra = ' Cukup untuk hari ini.';
@@ -260,7 +260,7 @@ const reveal = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'neares
 function StageList({ attempts, lessonId, open, onPick }: TierNavProps & { onPick?: () => void }) {
   const suggested = lessonState(attempts, lessonId).tier;
   const passed = passedTiers(attempts, lessonId);
-  return stageGroups(lessonId).map((group) => {
+  return STAGE_GROUPS.map((group) => {
     // A lone stage named like its group needs no header: the icon moves into its row.
     const solo = group.tiers.length === 1 && TIER_CONFIG[group.tiers[0]].label === group.label;
     return (
@@ -309,13 +309,12 @@ function StageList({ attempts, lessonId, open, onPick }: TierNavProps & { onPick
 /** Phones: one button that opens a bottom panel with the stages. */
 function TierSheet({ step, ...props }: TierNavProps & { /** The blue step on the button. */ step?: TierKey }) {
   const [shown, setShown] = useState(false);
-  const tiers = tiersOf(props.lessonId);
   return (
     <Sheet open={shown} onOpenChange={setShown}>
       <SheetTrigger asChild>
         <Button variant="ghost" className="min-h-11 gap-3 px-2">
           <span className="sr-only">
-            Pilih tahap, sekarang Tahap {tiers.indexOf(props.open) + 1}/{tiers.length}
+            Pilih tahap, sekarang Tahap {TIER_ORDER.indexOf(props.open) + 1}/{TIER_ORDER.length}
           </span>
           <StageProgress {...props} open={step} className="h-7 w-20" />
           <ChevronDownIcon aria-hidden />

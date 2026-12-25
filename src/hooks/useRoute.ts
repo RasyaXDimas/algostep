@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { lessonIds, tiersOf } from '@/data/lessons';
-import { LANGS, type Lang, type TierKey } from '@/types/curriculum';
+import { LESSON_IDS } from '@/data/lessons';
+import { LANGS, TIER_ORDER, type Lang, type TierKey } from '@/types/curriculum';
 
 export type Route =
   | { screen: 'home' }
@@ -33,8 +33,8 @@ export function parseRoute(hash: string): Route {
   const known =
     root === '#' &&
     rest.length === 0 &&
-    lessonIds(lang).includes(lessonId) &&
-    (tier === 'ulasan' || tiersOf(lessonId).includes(tier as TierKey)) &&
+    LESSON_IDS.includes(lessonId) &&
+    (tier === 'ulasan' || TIER_ORDER.includes(tier as TierKey)) &&
     (problemId === undefined || (tier === 'hard' && problemId !== ''));
   return known ? { screen: 'lesson', lang, lessonId, tier: tier as TierKey | 'ulasan', problemId: problemId ?? 'main' } : { screen: 'home' };
 }

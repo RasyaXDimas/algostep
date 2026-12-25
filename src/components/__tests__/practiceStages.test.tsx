@@ -125,8 +125,8 @@ it('Baca: a neutral guess, the run with marked lines, the purpose, one finish', 
 
 it('Baca: an array lands cell by cell, next to a guess that is too short', () => {
   const steps = ['[]', '["a"]', '["a","b"]', '["a","b","c"]'].map((hasil, i) => ({ stepLabel: `langkah ${i}`, variables: { hasil }, note: `catatan ${i}` }));
-  const read = { ...lesson.practice!.read, predict: { answer: ['a', 'b', 'c'], wrong: [['a', 'x'], ['c', 'b', 'a']] } };
-  const array = { ...lesson, tiers: { ...lesson.tiers, easy: { ...lesson.tiers.easy, trace: steps } }, practice: { ...lesson.practice!, read } };
+  const read = { ...lesson.practice.read, predict: { answer: ['a', 'b', 'c'], wrong: [['a', 'x'], ['c', 'b', 'a']] } };
+  const array = { ...lesson, tiers: { ...lesson.tiers, easy: { ...lesson.tiers.easy, trace: steps } }, practice: { ...lesson.practice, read } };
   render(<ReadStageView {...props()} lesson={array} />);
   tap('["a", "x"]');
   const row = (name: string) => within(screen.getByRole('row', { name: new RegExp(`^${name}`) })).getAllByRole('cell').map((cell) => cell.textContent);
@@ -212,11 +212,4 @@ it('Ubah: two misses mark the line, then the button', () => {
   tap('Baris 1: function jumlah(n) {');
   tap('Baris 3: for (let i = 1; i <= n; i++) {');
   expect(screen.getByRole('button', { name: /Sudah cukup/ }).textContent).toContain('Jawaban');
-});
-
-it('a lesson without practice renders nothing', () => {
-  const bare = { ...props(), lesson: { ...lesson, practice: undefined } };
-  for (const View of [ReadStageView, TestStageView, ChangeStageView]) {
-    expect(render(<View {...bare} />).container.innerHTML).toBe('');
-  }
 });

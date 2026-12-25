@@ -133,8 +133,8 @@ export function GuidedStageView({ lesson, tier, attempts, before, onFinish, next
             attempts={attempts}
             before={before}
             results={stage.blanks.map((_, i) => !state.missed.includes(i))}
-            // Lessons with practice have just walked through this code in "Baca".
-            frames={tier === 'easy' && lesson.practice ? undefined : stage.trace}
+            // "Baca" has just walked through the Easy code.
+            frames={tier === 'easy' ? undefined : stage.trace}
           />
         )
       }

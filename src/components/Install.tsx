@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, DownloadIcon, LockIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { lessonsIn, titleOf } from '@/data/lessons';
+import { LESSONS, titleOf } from '@/data/lessons';
 import { install, useInstall, type Extra } from '@/hooks/useInstall';
 import { href } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
@@ -57,7 +57,7 @@ export function InstallCard({ lang }: { lang: Extra }) {
         <DownloadIcon aria-hidden />
         {busy ? 'Sedang dipasang' : state === 'failed' ? (done === 1 ? 'Coba lagi' : 'Lanjutkan') : `Pasang ${name}`}
       </Button>
-      {!busy && <p className="text-center text-xs text-muted-foreground">{lessonsIn(lang).length} soal terbuka setelah terpasang.</p>}
+      {!busy && <p className="text-center text-xs text-muted-foreground">{LESSONS.length} soal terbuka setelah terpasang.</p>}
     </section>
   );
 }

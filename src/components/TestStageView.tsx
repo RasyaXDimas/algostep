@@ -93,6 +93,5 @@ function TestStage({ lesson, tasks, attempts, before, onFinish, next }: StagePro
 }
 
 export function TestStageView(props: StageProps) {
-  const tasks = props.lesson.practice?.test;
-  return tasks ? <TestStage {...props} tasks={tasks} /> : null;
+  return <TestStage {...props} tasks={props.lesson.practice.test} />;
 }
