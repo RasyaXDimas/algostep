@@ -63,8 +63,12 @@ const open = (hash: string) => {
   location.hash = hash;
   return render(<App />);
 };
-/** Leaves the explanation in front of a new problem. */
-const skipIntro = async () => fireEvent.click(await screen.findByRole('button', { name: 'Lewati' }));
+/** Goes through the explanation in front of a new problem and confirms it. */
+const confirmIntro = async () => {
+  await screen.findByRole('heading', { name: 'Soalnya begini' });
+  while (screen.queryByRole('button', { name: 'Lanjut' })) fireEvent.click(screen.getByRole('button', { name: 'Lanjut' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Saya mengerti, mulai' }));
+};
 
 // Signed in; the server never answers.
 const LOG = logKey('rasya');
@@ -153,7 +157,7 @@ test('the open chapter is that of the lesson to go on with, and progress from el
 
 test('a finished stage stays on screen, is saved and offers the next tier', async () => {
   await act(async () => void open('#/two-sum/easy'));
-  await skipIntro();
+  await confirmIntro();
   fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
   expect(screen.getByRole('link', { name: 'Lanjut: Advanced' }).getAttribute('href')).toBe('#/two-sum/advanced');
   expect(screen.getByRole('status').textContent).toBe('Semua benar di percobaan pertama, jadi Medium dilewati.');
@@ -163,7 +167,7 @@ test('a finished stage stays on screen, is saved and offers the next tier', asyn
 
 test('a lesson leads from Baca to Easy and counts nine stages', async () => {
   await act(async () => void open('#/fizzbuzz/read'));
-  await skipIntro();
+  await confirmIntro();
   fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
   expect(screen.getAllByText(/benar di percobaan pertama/)).toHaveLength(1);
   expect(screen.queryByRole('status')).toBeNull();
@@ -239,18 +243,29 @@ test('mastery reached through a review is announced', async () => {
   expect(screen.getByRole('status').textContent).toContain('Dikuasai: Hard lulus tanpa bantuan.');
 });
 
-test('a new problem is explained with pictures first, and only once', async () => {
+test('a new problem opens only after its explanation is confirmed, once per account', async () => {
   await act(async () => void open('#/valid-parentheses/read'));
   expect(await screen.findByRole('heading', { name: 'Soalnya begini' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'selesaikan' })).toBeNull();
-  while (screen.queryByRole('button', { name: 'Lanjut' })) fireEvent.click(screen.getByRole('button', { name: 'Lanjut' }));
-  expect(screen.getByText(/Jawabannya/)).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Mulai mengerjakan' }));
+  // Another stage is no way around it.
+  await act(async () => void (location.hash = '#/valid-parentheses/medium'));
+  expect(await screen.findByRole('heading', { name: 'Soalnya begini' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /mengerti/ })).toBeNull();
+  await confirmIntro();
   expect(screen.getByRole('button', { name: 'selesaikan' })).toBeTruthy();
 
   await act(async () => void (location.hash = '#/valid-parentheses/easy'));
   expect(await screen.findByRole('button', { name: 'selesaikan' })).toBeTruthy();
   expect(screen.queryByText('Soalnya begini')).toBeNull();
+
+  // Also after the page was closed before any stage was finished, but not for someone else.
+  cleanup();
+  await act(async () => void open('#/valid-parentheses/read'));
+  expect(await screen.findByRole('button', { name: 'selesaikan' })).toBeTruthy();
+  cleanup();
+  saveAccount('budi');
+  await act(async () => void open('#/valid-parentheses/read'));
+  expect(await screen.findByRole('heading', { name: 'Soalnya begini' })).toBeTruthy();
 });
 
 test('each language has its own progress', async () => {
@@ -276,8 +291,8 @@ test('each language has its own progress', async () => {
 });
 
 describe('installing a language', () => {
-  /** The pictures come first, unless an earlier test has shown them. */
-  const LESSON = /^(Lewati|selesaikan)$/;
+  /** The explanation comes first. */
+  const LESSON = /^Lanjut$/;
   const LARGE = new Uint8Array(2300 * 1024);
   let PACKED: Uint8Array<ArrayBuffer>;
   beforeAll(async () => {

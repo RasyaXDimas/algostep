@@ -112,6 +112,16 @@ export function saveAccount(account: string | null): void {
   }
 }
 
+const understoodKey = () => `algostep_understood:${loadAccount() ?? ''}`;
+
+/** Lessons whose explanation this account has confirmed on this device. */
+export function loadUnderstood(): unknown[] {
+  const saved = read(understoodKey());
+  return Array.isArray(saved) ? saved : [];
+}
+
+export const saveUnderstood = (lessonId: string) => write(understoodKey(), [...new Set([...loadUnderstood(), lessonId])]);
+
 export interface Draft {
   /** null = nothing typed yet. */
   code: string | null;

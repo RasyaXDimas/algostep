@@ -159,17 +159,12 @@ function IntroBody({ intro, lesson, done, onDone }: { intro: Intro; lesson: Algo
   );
 }
 
-/** Shown once before the first stage of a new problem. */
+/** Comes before the first stage of a new problem. Work starts only after confirming, at the last picture, that it is clear. */
 export function IntroScreen({ intro, lesson, onStart }: { intro: Intro; lesson: AlgorithmLesson; onStart: () => void }) {
   return (
     <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col lg:max-h-160 lg:pt-4">
-      <div className="flex shrink-0 items-center justify-between pl-4 pr-2">
-        <h2 className="text-lg font-semibold short:text-base">Soalnya begini</h2>
-        <Button variant="ghost" className="min-h-11 text-muted-foreground" onClick={onStart}>
-          Lewati
-        </Button>
-      </div>
-      <IntroBody intro={intro} lesson={lesson} done="Mulai mengerjakan" onDone={onStart} />
+      <h2 className="flex min-h-11 shrink-0 items-center px-4 text-lg font-semibold short:text-base">Soalnya begini</h2>
+      <IntroBody intro={intro} lesson={lesson} done="Saya mengerti, mulai" onDone={onStart} />
     </main>
   );
 }
@@ -183,7 +178,7 @@ export function IntroButton({ lesson }: { lesson: AlgorithmLesson }) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" className="min-h-11 shrink-0 px-2 lg:-mt-2.5">
-          <CircleQuestionMarkIcon aria-hidden /> Maksud soal
+          <CircleQuestionMarkIcon aria-hidden /> Jelaskan
         </Button>
       </SheetTrigger>
       <SheetContent

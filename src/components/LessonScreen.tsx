@@ -19,6 +19,7 @@ import { LESSON_IDS, loadLesson, metaOf, titleOf } from '@/data/lessons';
 import { isLow, LADDER, lessonState, nextStep, reviewProblem, type Attempt, type Log } from '@/engine/learner';
 import { href, type Route } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
+import { loadUnderstood, saveUnderstood } from '@/store/attempts';
 import { LANGS, STAGE_GROUPS, TIER_CONFIG, TIER_ORDER, WRITE_TIERS, type AlgorithmLesson, type TierKey } from '@/types/curriculum';
 
 const HardStageView = lazy(() => import('@/components/HardStageView'));
@@ -153,9 +154,6 @@ interface StageHostProps {
   onGo: NextProps['onGo'];
 }
 
-/** Problems explained since the page opened, so going back and forth does not explain them again. */
-const explained = new Set<string>();
-
 /** One visit of one stage. Everything latched here is reset by remounting (see the key in LessonScreen). */
 function StageHost({ promise, route, tier, attempts, onAttempt, onGo }: StageHostProps) {
   const lesson = use(promise);
@@ -166,7 +164,7 @@ function StageHost({ promise, route, tier, attempts, onAttempt, onGo }: StageHos
   const [finished, setFinished] = useState<{ before: Log; done: Attempt } | null>(null);
   // Someone who finished this problem in another language knows what it asks.
   const [intro, setIntro] = useState(() => {
-    const met = explained.has(lesson.id) || attempts.known?.has(lesson.id) || attempts.some((a) => a.lessonId === lesson.id);
+    const met = loadUnderstood().includes(lesson.id) || attempts.known?.has(lesson.id) || attempts.some((a) => a.lessonId === lesson.id);
     return met || route.problemId !== 'main' ? undefined : lesson.intro;
   });
   const problemId = lesson.siblings.some((s) => s.id === route.problemId) ? route.problemId : 'main';
@@ -197,7 +195,7 @@ function StageHost({ promise, route, tier, attempts, onAttempt, onGo }: StageHos
           intro={intro}
           lesson={lesson}
           onStart={() => {
-            explained.add(lesson.id);
+            saveUnderstood(lesson.id);
             setIntro(undefined);
           }}
         />
