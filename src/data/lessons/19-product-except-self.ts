@@ -468,6 +468,83 @@ const lesson: AlgorithmLesson = {
       trace: pairTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [input],
+      predict: { answer: [60, 40, 30, 24], wrong: [[1, 2, 6, 24], [120, 120, 120, 120]] },
+      purpose: slot('`kiri` dipakai untuk menyimpan apa?', 'Hasil kali angka yang sudah dilewati dari depan', {
+        'Jumlah angka yang sudah dilewati dari depan': '`kiri *= arr[i]` mengalikan, bukan menjumlah.',
+        'Angka yang sedang diperiksa': 'Angka yang sedang diperiksa ada di `arr[i]`.',
+      }),
+      frameLines: [[2, 3], [4, 5, 6], [4, 5, 6], [8, 9, 10, 11], [9, 10, 11], [9, 10, 11, 13]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 3,
+        option: 'for (let i = arr.length - 1; i > 0; i--)',
+        inputs: [
+          { args: [[5, 1]], got: [1, 5], expected: [1, 5] },
+          { args: [[1, 5]], got: [1, 1], expected: [5, 1] },
+          { args: [[4, 1, 1]], got: [1, 4, 4], expected: [1, 4, 4] },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 5,
+        option: 'kanan = arr[i]',
+        inputs: [
+          { args: [[2, 3, 1]], got: [3, 2, 6], expected: [3, 2, 6] },
+          { args: [[2, 3, 4]], got: [3, 8, 6], expected: [12, 8, 6] },
+          { args: [[9, 6]], got: [6, 9], expected: [6, 9] },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Kembalikan satu angka saja: hasil kali yang paling besar di antara semua posisi. Contoh: `[2, 3, 4]` punya jawaban `12`, `8`, `6`, jadi hasilnya `12`. Array selalu berisi minimal satu angka.',
+        tests: [
+          { args: [[2, 3, 4]], expected: 12 },
+          { args: [[5, 1, 2]], expected: 10 },
+          { args: [[6, 7, 3]], expected: 42 },
+          { args: [[9]], expected: 1 },
+        ],
+        edits: [
+          {
+            line: 13,
+            answer: 'return Math.max(...hasil);',
+            wrongHints: {
+              'return Math.max(...arr);': 'Itu angka terbesar di `arr`, bukan hasil kali terbesar.',
+              'return kiri;': '`kiri` itu hasil kali semua angka, tidak ada yang dikecualikan.',
+            },
+          },
+        ],
+        lineHints: {
+          2: 'Semua jawaban tetap dikumpulkan dulu, baru dipilih yang terbesar.',
+          5: 'Di sini baru sisi kiri yang disimpan, jawaban posisi ini belum lengkap.',
+          10: 'Di sini baru satu posisi yang lengkap. Membandingkan semua posisi dilakukan sesudahnya.',
+        },
+        missed: 'Coba `[6, 7, 3]`. Apakah yang keluar satu angka, yaitu hasil kali yang paling besar?',
+        why: 'Hitungannya tetap sama. Setelah `hasil` lengkap, tinggal ambil angka terbesarnya.',
+      },
+      {
+        request: 'Array masukan ternyata sering berisi `0` dan angka negatif, misalnya `[-2, 3, 4]` yang harus menjadi `[12, -8, -6]`. Pastikan kodenya tetap benar.',
+        tests: [
+          { args: [[-2, 3, 4]], expected: [12, -8, -6] },
+          { args: [[2, 0, 4]], expected: [0, 8, 0] },
+          { args: [[0, 3, 0]], expected: [0, 0, 0] },
+          { args: [[-1, -5]], expected: [-5, -1] },
+        ],
+        edits: [],
+        lineHints: {
+          3: '`1` tetap awal yang pas: dikali angka negatif pun tandanya benar.',
+          5: 'Sisi kiri disimpan apa adanya, termasuk `0` dan angka negatif.',
+          10: 'Negatif kali negatif jadi positif, dan apa pun kali `0` jadi `0`. Sudah benar.',
+        },
+        why: 'Tidak ada yang perlu diganti. Kode ini hanya mengalikan, tidak pernah membagi, jadi `0` dan angka negatif aman.',
+      },
+    ],
+  },
   siblings: [
     {
       id: 'pivot-index',
