@@ -208,6 +208,10 @@ export function typedProblem<T extends Problem>(problem: T, swap: Record<string,
   return { ...problem, starterCode: add(problem.starterCode), samples: problem.samples.map((s) => ({ ...s, code: add(s.code) })) };
 }
 
+/** One Pre-Hard step that gives a name, with the type behind every option: a type behind the answer alone would give it away. */
+export const typedName = (steps: Record<string, AtomicStep>, id: string, type: string): Record<string, AtomicStep> =>
+  retoken({ [id]: steps[id] }, Object.fromEntries(steps[id].options.map((name) => [name, `${name}: ${type}`])));
+
 /** Pre-Hard steps with other token texts, for example a name with its type. */
 export function retoken(steps: Record<string, AtomicStep>, swap: Record<string, string>): Record<string, AtomicStep> {
   const of = (token: string) => swap[token] ?? token;

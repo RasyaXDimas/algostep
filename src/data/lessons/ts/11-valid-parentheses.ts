@@ -1,6 +1,6 @@
 import type { AlgorithmLesson, GuidedStage } from '../../../types/curriculum';
 import js from '../11-valid-parentheses';
-import { retoken, slot, typed, typedProblem } from '../helpers';
+import { slot, typed, typedName, typedProblem } from '../helpers';
 
 // The JavaScript lesson with types. Only what the types change is written here.
 const HEADER = 'function kurungValid(str) {';
@@ -57,7 +57,7 @@ const lesson: AlgorithmLesson = {
       lang: 'ts',
       headerLine: TYPED,
       // Only where the lists get their name; later uses of the same name have no type.
-      steps: { ...prehard.steps, ...retoken({ s7: prehard.steps.s7 }, { pasangan: `pasangan: ${PAIRS}`, buka: `buka: ${PAIRS}` }) },
+      steps: { ...prehard.steps, ...typedName(prehard.steps, 's7', PAIRS) },
     },
     hard: typedProblem(hard, { '(str)': '(str: string): boolean', ...STACK, 'const pasangan =': `const pasangan: ${PAIRS} =` }),
   },

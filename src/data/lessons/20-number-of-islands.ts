@@ -526,6 +526,101 @@ const lesson: AlgorithmLesson = {
       trace: stackTrace,
     }],
   },
+  practice: {
+    read: {
+      args: [[[1, 1, 0], [0, 0, 1], [1, 0, 1]]],
+      predict: { answer: 3, wrong: [5, 2] },
+      purpose: slot('`pulau` dipakai untuk menyimpan apa?', 'Banyaknya pulau yang sudah ditemukan', {
+        'Banyaknya sel daratan yang sudah dikunjungi': 'Satu sapuan menambah `1` saja, berapa pun sel yang ditenggelamkan.',
+        'Nomor baris pulau yang terakhir': 'Nomor baris disimpan di `b`, bukan di `pulau`.',
+      }),
+      frameLines: [[9], [10, 11, 3, 4, 5, 6, 7], [11, 3], [10, 11, 3, 4, 5, 6, 7], [10, 11, 3, 4, 5, 6, 7, 13]],
+    },
+    test: [
+      {
+        tier: 'challenge',
+        blank: 4,
+        option: 'for (let k = 0; k < grid.length; k++)',
+        inputs: [
+          { args: [[[1, 1, 1]]], got: 1, expected: 1 },
+          { args: [[[1, 0, 1]]], got: 1, expected: 2 },
+          { args: [[[1, 0, 0]]], got: 1, expected: 1 },
+        ],
+      },
+      {
+        tier: 'challenge',
+        blank: 2,
+        option: 'sapu(b + 1, k + 1)',
+        inputs: [
+          { args: [[[1, 1], [0, 1]]], got: 1, expected: 1 },
+          { args: [[[1, 0], [1, 1]]], got: 1, expected: 1 },
+          { args: [[[1, 0], [0, 1]]], got: 1, expected: 2 },
+        ],
+      },
+    ],
+    change: [
+      {
+        request: 'Sekarang hitung kolam, bukan pulau: kumpulan sel `0` yang bersambung ke atas, bawah, kiri, atau kanan. Contoh: `[[1,1],[1,0]]` punya 1 kolam.',
+        tests: [
+          { args: [[[1, 1, 0], [0, 0, 1], [1, 0, 1]]], expected: 2 },
+          { args: [[[0, 0], [0, 0]]], expected: 1 },
+          { args: [[[1, 0], [0, 1]]], expected: 2 },
+          { args: [[[1, 1]]], expected: 0 },
+        ],
+        edits: [
+          {
+            line: 3,
+            answer: 'if (grid[b]?.[k] !== 0) return 0;',
+            wrongHints: {
+              'if (grid[b]?.[k] === 1) return 0;': 'Sel di luar grid bukan `1`, jadi ikut lolos dan sapuan melewati tepi.',
+              'if (grid[b][k] !== 0) return 0;': '`grid[b]` di luar grid kosong, jadi error.',
+            },
+          },
+          {
+            line: 4,
+            answer: 'grid[b][k] = 1;',
+            wrongHints: {
+              'grid[b][k] === 1;': 'Itu hanya membandingkan, selnya tidak ditandai.',
+              'grid[k][b] = 1;': 'Baris dan kolom tertukar, jadi sel yang salah yang ditandai.',
+            },
+          },
+        ],
+        lineHints: {
+          5: 'Kolam juga bersambung ke atas dan bawah.',
+          7: 'Satu sapuan tetap bernilai `1`, sekarang untuk satu kolam.',
+          11: 'Semua sel tetap diberikan ke `sapu`. Di sana diputuskan dihitung atau tidak.',
+        },
+        missed: 'Coba `[[0,0],[0,0]]`. Itu satu kolam, jadi jawabannya harus `1`.',
+        why: 'Yang disapu sekarang air. Sel yang sudah dihitung ditandai `1` supaya tidak dihitung lagi.',
+      },
+      {
+        request: "Isi petanya sekarang teks `'1'` dan `'0'`, bukan angka. Contoh: `[['1','0'],['0','1']]` punya 2 pulau.",
+        tests: [
+          { args: [[['1', '1', '0'], ['0', '0', '1']]], expected: 2 },
+          { args: [[['1', '0'], ['0', '1']]], expected: 2 },
+          { args: [[['0', '0']]], expected: 0 },
+          { args: [[]], expected: 0 },
+        ],
+        edits: [
+          {
+            line: 3,
+            answer: "if (grid[b]?.[k] !== '1') return 0;",
+            wrongHints: {
+              "if (grid[b]?.[k] !== '0') return 0;": 'Terbalik: yang disapu dan dihitung justru air.',
+              "if (grid[b]?.[k] === '0') return 0;": "Sel di luar grid bukan `'0'`, jadi ikut lolos lalu error.",
+            },
+          },
+        ],
+        lineHints: {
+          4: "Tandanya boleh tetap angka `0`. Yang penting bukan `'1'` lagi.",
+          7: '`sapu` mengembalikan angka untuk dijumlahkan, bukan isi peta.',
+          11: 'Yang dijumlahkan hasil `sapu`, bukan teks di peta.',
+        },
+        missed: "Coba `[['1']]`. Itu satu pulau.",
+        why: "Teks `'1'` tidak sama dengan angka `1`, jadi syarat di awal `sapu` harus membandingkan dengan `'1'`.",
+      },
+    ],
+  },
   siblings: [
     {
       id: 'max-island-area',

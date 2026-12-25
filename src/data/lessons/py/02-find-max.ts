@@ -49,8 +49,8 @@ const fromEnd: TraceFrame[] = [
 // --- Slots ---
 
 const forSlot = () => slot('Kata untuk mengulang isi satu per satu?', 'for', {
-  while: '`while` butuh syarat, jadi kodenya berhenti dengan error.',
-  if: '`if` hanya jalan sekali, `x` tidak pernah diisi.',
+  while: '`while` tidak mengisi `x`, jadi kodenya berhenti dengan `NameError`.',
+  if: '`if` tidak mengisi `x`, jadi kodenya berhenti dengan `NameError`.',
   with: '`with` tidak dipakai untuk mengulang, kodenya error.',
 });
 const condSlot = () => slot('Kapan `terbesar` perlu diperbarui?', 'x > terbesar', {
