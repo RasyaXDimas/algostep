@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createReadStream, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -42,8 +43,29 @@ const pythonFiles = (): Plugin => ({
   },
 });
 
+const theme = readFileSync(fileURLToPath(new URL('./public/theme.js', import.meta.url)), 'utf8');
+const THEME = `assets/theme-${createHash('sha256').update(theme).digest('hex').slice(0, 8)}.js`;
+
+/**
+ * The opening screen and the colour of the page show as soon as the HTML is there:
+ * - the styles of the app are only fetched ahead, because as a stylesheet they would hold up the first picture, in Safari
+ *   wherever they stand in the page. main.tsx puts them to use before it starts the app;
+ * - theme.js, which has to run first, gets an address under /assets/, so later visits have it at hand.
+ */
+const firstPaint = (): Plugin => ({
+  name: 'first-paint',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: THEME, source: theme });
+  },
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) => html.replace('<link rel="stylesheet"', '<link rel="preload" as="style"').replace('/theme.js', `/${THEME}`),
+  },
+});
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), pythonFiles()],
+  plugins: [react(), tailwindcss(), pythonFiles(), firstPaint()],
   define: { __PYODIDE__: JSON.stringify(PYODIDE) },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // Browsers keep the first worker file for a year, without the rules the server sends with it now. Another name replaces it.
