@@ -1,3 +1,9 @@
+/** Stored in saved progress and in addresses, so a key never changes. */
+export type Lang = 'js' | 'py' | 'ts';
+export const LANGS: Record<Lang, string> = { js: 'JavaScript', py: 'Python', ts: 'TypeScript' };
+/** One level of indentation. */
+export const INDENT: Record<Lang, string> = { js: '  ', py: '    ', ts: '  ' };
+
 export type GuidedTierKey = 'easy' | 'medium' | 'advanced' | 'challenge';
 export type WriteTierKey = GuidedTierKey | 'prehard' | 'hard';
 export type PracticeKey = 'read' | 'test' | 'change';
@@ -104,8 +110,11 @@ export interface AtomicStep {
 }
 
 export interface PreHardStage {
+  /** Decides line ends, spaces and which marks are typed automatically. */
+  lang?: Lang;
   mission: string;
   headerLine: string;
+  /** Empty in Python: nothing closes the function. */
   footerLine: string;
   startStep: string;
   steps: Record<string, AtomicStep>;
@@ -179,6 +188,45 @@ export interface LessonMeta {
   goal: string;
   /** Has the stages Baca, Uji and Ubah. */
   practice?: true;
+  /** Languages besides JavaScript. */
+  langs?: Lang[];
+}
+
+/** How a cell of a picture stands out: being looked at, part of the answer, wrong, not needed any more, or sea. */
+export type Tone = 'look' | 'yes' | 'no' | 'off' | 'water';
+
+export interface PictureRow {
+  name?: string;
+  /** null = still empty. All rows of a scene share the same columns. */
+  cells: (string | number | null)[];
+  /** Cell index -> look. */
+  marks?: Record<number, Tone>;
+  /** Draw the numbers (0 or more) as heights. */
+  bars?: boolean;
+  /** Curves above the row that join two cells: a pair that fits, or with 'no' one that does not. */
+  links?: [from: number, to: number, tone?: 'no'][];
+  /** Small text below each cell. */
+  under?: string[];
+}
+
+export interface Scene {
+  /** What happens in this picture, in everyday words. */
+  say: string;
+  rows: PictureRow[];
+  /** One line under the picture, such as `2 + 7 = 9`. */
+  sum?: string;
+}
+
+/** The problem in everyday words and pictures, before any code. The same for every language. */
+export interface Intro {
+  text: string;
+  /** What the learner gets, and what has to come out. */
+  given: string;
+  wanted: string;
+  /** The example the scenes draw. The last scene shows `result` in the notation of the language. */
+  args: unknown[];
+  result: unknown;
+  scenes: Scene[];
 }
 
 /** Stage "Baca": the main Easy code with every slot filled, run on the input of `tiers.easy.trace`. */
@@ -236,6 +284,12 @@ export interface Practice {
 
 export interface AlgorithmLesson {
   id: string;
+  /** Set by loadLesson(). */
+  lang?: Lang;
+  /** Set by loadLesson(). */
+  intro?: Intro;
+  /** 1–3 things that look like another language here but mean something else. */
+  langNotes?: string[];
   fnName: string;
   tiers: {
     easy: GuidedStage;

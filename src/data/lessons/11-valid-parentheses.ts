@@ -131,7 +131,7 @@ const lesson: AlgorithmLesson = {
         slot('Apa yang dilakukan pada kurung buka?', 'tumpukan.push(pasangan[c])', {
           'tumpukan.push(c)': 'Nanti dibandingkan dengan kurung tutup, tidak akan cocok.',
           'tumpukan.push(pasangan)': 'Yang masuk seluruh object, bukan satu kurung.',
-          'tumpukan.pop(pasangan[c])': '`pop` mengambil, argumennya diabaikan.',
+          'tumpukan.pop(pasangan[c])': '`pop` mengambil dari tumpukan, bukan menaruh.',
         }),
         slot('Kapan kurung tutup ini salah?', 'tumpukan.pop() !== c', {
           'tumpukan.pop() === c': 'Terbalik: yang cocok justru ditolak.',
@@ -321,7 +321,7 @@ const lesson: AlgorithmLesson = {
         { label: 'Silang: "{(})"', args: ['{(})'], expected: false },
         { label: 'Belum ditutup: "[("', args: ['[('], expected: false, isEdgeCase: true },
         { label: 'Tutup duluan: "}{"', args: ['}{'], expected: false, isEdgeCase: true },
-        { label: 'String kosong', args: [''], expected: true, isEdgeCase: true },
+        { label: 'Teks kosong', args: [''], expected: true, isEdgeCase: true },
       ],
       hiddenTests: [
         { label: '"({})["', args: ['({})['], expected: false },
@@ -589,7 +589,7 @@ const lesson: AlgorithmLesson = {
         { label: '"kota"', args: ['kota'], expected: 'kota' },
         { label: 'Tiga kembar: "dmmmd"', args: ['dmmmd'], expected: 'dmd', isEdgeCase: true },
         { label: 'Habis semua: "tuut"', args: ['tuut'], expected: '', isEdgeCase: true },
-        { label: 'String kosong', args: [''], expected: '', isEdgeCase: true },
+        { label: 'Teks kosong', args: [''], expected: '', isEdgeCase: true },
       ],
       hiddenTests: [
         { label: '"maaf"', args: ['maaf'], expected: 'mf' },
@@ -620,7 +620,7 @@ const lesson: AlgorithmLesson = {
         { label: '"(()))(("', args: ['(()))(('], expected: 3 },
         { label: 'Sudah seimbang: "(()())"', args: ['(()())'], expected: 0, isEdgeCase: true },
         { label: 'Hanya tutup: ")))"', args: [')))'], expected: 3, isEdgeCase: true },
-        { label: 'String kosong', args: [''], expected: 0, isEdgeCase: true },
+        { label: 'Teks kosong', args: [''], expected: 0, isEdgeCase: true },
       ],
       hiddenTests: [
         { label: '"))(("', args: ['))(('], expected: 4 },

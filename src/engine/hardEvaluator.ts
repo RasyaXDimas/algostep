@@ -1,4 +1,4 @@
-import type { ApproachRule, HardStage, HardTestCase } from '../types/curriculum';
+import type { ApproachRule, HardStage, HardTestCase, Lang } from '../types/curriculum';
 
 /** A test as sent to the runner; hidden ones only reveal their label when they fail. */
 export type RunnableTest = HardTestCase & { hidden?: boolean };
@@ -12,6 +12,10 @@ export interface TestCaseResult {
   label: string;
   expected: unknown;
   actual: unknown;
+  /** `actual` as the language itself writes it; Python only. */
+  shown?: string;
+  /** What probably went wrong. */
+  tip?: string;
   passed: boolean;
   error: string | null;
   isEdgeCase?: boolean;
@@ -34,7 +38,8 @@ export interface HardCodeAnalysis {
   notes: { id: string; message: string; severity: 'warn' | 'bug' }[];
 }
 
-export function stripComments(code: string): string {
+export function stripComments(code: string, lang: Lang = 'js'): string {
+  if (lang === 'py') return code.replace(/#.*$/gm, '');
   return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 }
 
@@ -196,8 +201,8 @@ export function evaluateHardCodeSync(
   };
 }
 
-export function analyzeHardCode(userCode: string, stage: HardStage): HardCodeAnalysis {
-  const clean = stripComments(userCode);
+export function analyzeHardCode(userCode: string, stage: HardStage, lang?: Lang): HardCodeAnalysis {
+  const clean = stripComments(userCode, lang);
   const detectedApproach = stage.approaches.find((ap) => ap.pattern.test(clean)) ?? null;
   const notes = stage.bestPracticeRules
     .filter((rule) => rule.pattern.test(clean))

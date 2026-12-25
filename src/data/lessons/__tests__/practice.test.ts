@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { hasPractice, LESSONS, loadLesson } from '../index';
 import { stageCode } from '../helpers';
-import { evaluateHardCodeSync } from '../../../engine/hardEvaluator';
+import type { Evaluate } from '../../../engine/serve';
 import type { AlgorithmLesson, ChangeEdit, ChangeTask } from '../../../types/curriculum';
+import { CASES, engineOf } from './languages';
 
 // What no test can see: a second valid place for a change. That is checked by hand for every task.
 
@@ -10,7 +11,7 @@ const json = (v: unknown) => JSON.stringify(v);
 /** Lines a learner can tap: anything with a letter or digit. */
 const tappable = (line: string | undefined) => line !== undefined && /[A-Za-z0-9]/.test(line);
 
-/** Other full solutions, per lesson and Ubah task. Every `alsoOk` line of these lessons must appear in one. */
+/** Other full solutions, per lesson (after `py/` or `ts/` in those languages) and Ubah task. Every `alsoOk` line of these lessons must appear in one. */
 const ALTERNATIVES: Record<string, Pick<ChangeEdit, 'line' | 'answer'>[][][]> = {
   'valid-parentheses': [
     [[{ line: 5, answer: "if (c in pasangan || c === '<') {" }, { line: 6, answer: "tumpukan.push(c === '<' ? '>' : pasangan[c]);" }]],
@@ -22,12 +23,38 @@ const ALTERNATIVES: Record<string, Pick<ChangeEdit, 'line' | 'answer'>[][][]> = 
       [{ line: 6, answer: 'while (jendela.has(str[kanan])) { return false;' }, { line: 13, answer: 'return true;' }],
       [{ line: 7, answer: 'return false;' }, { line: 13, answer: 'return true;' }],
       [{ line: 8, answer: 'return false;' }, { line: 13, answer: 'return true;' }],
+      [{ line: 11, answer: 'if (kiri > 0) return false;' }, { line: 13, answer: 'return true;' }],
     ],
+  ],
+  'py/valid-parentheses': [
+    [[{ line: 5, answer: "if c in pasangan or c == '<':" }, { line: 6, answer: "tumpukan.append('>' if c == '<' else pasangan[c])" }]],
+    [],
+  ],
+  'py/longest-substring': [
+    [],
+    [
+      [{ line: 7, answer: 'return False' }, { line: 11, answer: 'return True' }],
+      [{ line: 8, answer: 'return False' }, { line: 11, answer: 'return True' }],
+      [{ line: 10, answer: 'if kiri > 0: return False' }, { line: 11, answer: 'return True' }],
+    ],
+  ],
+  'ts/valid-parentheses': [
+    [[{ line: 5, answer: "if (c in pasangan || c === '<') {" }, { line: 6, answer: "tumpukan.push(c === '<' ? '>' : pasangan[c]);" }]],
+    [],
+  ],
+  'ts/longest-substring': [
+    [],
+    [6, 7, 8, 11].map((line) => [
+      { line: 1, answer: 'function substringUnik(str: string): boolean {' },
+      { line, answer: `${{ 6: 'while (jendela.has(str[kanan])) { ', 11: 'if (kiri > 0) ' }[line] ?? ''}return false;` },
+      { line: 13, answer: 'return true;' },
+    ]),
   ],
 };
 
+let evaluate: Evaluate;
 function run(code: string, fnName: string, tests: { args: unknown[]; expected: unknown }[]) {
-  const result = evaluateHardCodeSync(code, fnName, tests.map((t, i) => ({ label: String(i), ...t })));
+  const result = evaluate(code, fnName, tests.map((t, i) => ({ label: String(i), ...t })));
   return { ...result, broken: !!result.compileError || result.missingFunction || result.infiniteLoopDetected };
 }
 
@@ -44,13 +71,13 @@ function checkRead(lesson: AlgorithmLesson, problems: string[]) {
   const code = stageCode(lesson.tiers.easy);
   const lines = code.split('\n');
 
-  const params = /\(([^)]*)\)/.exec(lines[0])![1].split(',').map((p) => p.trim());
+  const params = /\(([^)]*)\)/.exec(lines[0])![1].split(',').map((p) => p.split(':')[0].trim());
   args.forEach((arg, i) => {
     const shown = [trace[0].variables[params[i]], trace[0].array, trace[0].array?.join('')];
     if (!shown.some((s) => json(s) === json(arg))) problems.push(`read: ${json(arg)} is not the input of the Easy trace`);
   });
   const [result] = run(code, lesson.fnName, [{ args, expected: predict.answer }]).results;
-  if (!result.passed) problems.push(`read: answer ${json(predict.answer)} but the code gives ${json(result.actual)}`);
+  if (!result.passed) problems.push(`read: answer ${json(predict.answer)} but the code gives ${result.shown ?? json(result.actual)}`);
   // A boolean has only one wrong value; anything else gets two.
   const boolean = typeof predict.answer === 'boolean';
   if (predict.wrong.length !== (boolean ? 1 : 2) || (boolean && typeof predict.wrong[0] !== 'boolean'))
@@ -86,7 +113,7 @@ function checkTest(lesson: AlgorithmLesson, problems: string[]) {
     for (const [code, field] of [[good.join('\n'), 'expected'], [bad, 'got']] as const) {
       const result = run(code, lesson.fnName, task.inputs.map((x) => ({ args: x.args, expected: x[field] })));
       if (result.broken || result.results.some((r) => r.error)) problems.push(`${at}: "${field}" comes from an error or endless loop`);
-      else if (!result.allPassed) problems.push(`${at}: "${field}" is really ${json(result.results.map((r) => r.actual))}`);
+      else if (!result.allPassed) problems.push(`${at}: "${field}" is really ${json(result.results.map((r) => r.shown ?? r.actual))}`);
     }
     if (task.inputs.filter((x) => json(x.got) !== json(x.expected)).length !== 1) problems.push(`${at}: exactly one input must fail`);
     return changed[0];
@@ -124,7 +151,7 @@ function checkChange(lesson: AlgorithmLesson, task: ChangeTask, at: string, prob
       if (passes(task.edits.map((e) => (e === edit ? { ...e, answer: option } : e)))) problems.push(`${at}: wrong line "${option}" also passes`);
     }
   }
-  const alternatives = ALTERNATIVES[lesson.id]?.[Number(at.split(' ')[1])] ?? [];
+  const alternatives = ALTERNATIVES[lesson.lang === 'js' ? lesson.id : `${lesson.lang}/${lesson.id}`]?.[Number(at.split(' ')[1])] ?? [];
   for (const edits of alternatives)
     if (!passes(edits)) problems.push(`${at}: the alternative on lines [${edits.map((e) => e.line)}] fails`);
   for (const n of Object.keys(task.alsoOk ?? {}).map(Number))
@@ -133,13 +160,14 @@ function checkChange(lesson: AlgorithmLesson, task: ChangeTask, at: string, prob
   if (!task.request || !task.why) problems.push(`${at}: needs request and why`);
 }
 
-describe.each(LESSONS.map((l) => l.id))('%s practice', (id) => {
+describe.each(CASES)('%s %s practice', (id, lang) => {
   it('is flagged in the lesson list exactly when the lesson has content', async () => {
-    expect(hasPractice(id)).toBe((await loadLesson(id)).practice !== undefined);
+    expect(hasPractice(id)).toBe((await loadLesson(id, lang)).practice !== undefined);
   });
 
-  it.runIf(hasPractice(id))('Baca, Uji and Ubah are correct', async () => {
-    const lesson = await loadLesson(id);
+  it.runIf(hasPractice(id))('Baca, Uji and Ubah are correct', { timeout: 60_000 }, async () => {
+    const lesson = await loadLesson(id, lang);
+    evaluate = await engineOf(lang);
     const problems: string[] = [];
     checkRead(lesson, problems);
     checkTest(lesson, problems);

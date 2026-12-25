@@ -42,7 +42,8 @@ export function isAttempt(value: unknown): value is Attempt {
     Number.isFinite(a.firstTry) &&
     Number.isFinite(a.total) &&
     typeof a.help === 'boolean' &&
-    Number.isFinite(a.at)
+    Number.isFinite(a.at) &&
+    (a.lang === undefined || a.lang === 'py' || a.lang === 'ts')
   );
 }
 
@@ -118,7 +119,7 @@ export interface Draft {
   help: boolean;
 }
 
-/** Drafts are per Hard problem: `<lessonId>` for the main one, the sibling id otherwise. */
+/** Drafts are per Hard problem: `<lessonId>` for the main one, the sibling id otherwise, after `py/` or `ts/` in those languages. */
 export function loadDraft(problemId: string, account?: string | null): Draft {
   const saved = read(draftKey(problemId, account)) as Partial<Draft> | null;
   return { code: typeof saved?.code === 'string' ? saved.code : null, help: saved?.help === true };

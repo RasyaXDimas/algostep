@@ -23,9 +23,9 @@ function ReadStage({ lesson, task, attempts, before, onFinish, next }: StageProp
   const [results, setResults] = useState<boolean[]>([]);
 
   const stage = lesson.tiers.easy;
-  const call = showCall(lesson.fnName, task.args);
-  const answer = showValue(task.predict.answer);
-  const guesses = buildOptions([answer, ...task.predict.wrong.map(showValue)], [], task.predict.wrong.length + 1, `${lesson.id} read ${played}`);
+  const call = showCall(lesson.fnName, task.args, lesson.lang);
+  const answer = showValue(task.predict.answer, lesson.lang);
+  const guesses = buildOptions([answer, ...task.predict.wrong.map((value) => showValue(value, lesson.lang))], [], task.predict.wrong.length + 1, `${lesson.id} read ${played}`);
   const { purpose } = task;
 
   const marks: Record<number, LineMark> = {};
@@ -50,6 +50,7 @@ function ReadStage({ lesson, task, attempts, before, onFinish, next }: StageProp
 
   return (
     <StageLayout
+      lesson={lesson}
       mission={stage.mission}
       // No examples: other calls of the same function give the guess away.
       missionOpen={step === 'predict'}
@@ -62,10 +63,25 @@ function ReadStage({ lesson, task, attempts, before, onFinish, next }: StageProp
               ? { text: purpose.question, counter: '3 dari 3' }
               : undefined
       }
-      code={<CodePanel lines={plainLines(codeLines(stageCode(stage)))} marks={marks} activeKey={`${step} ${frame}`} />}
+      code={<CodePanel lines={plainLines(codeLines(stageCode(stage), lesson.lang))} marks={marks} activeKey={`${step} ${frame}`} />}
       panel={
         step === 'done' ? (
-          <StageDone lessonId={lesson.id} attempts={attempts} before={before} results={results} />
+          <>
+            <StageDone lesson={lesson} attempts={attempts} before={before} results={results} />
+            {/* Only for someone who may mix the languages up. */}
+            {attempts.others && lesson.langNotes && (
+              <section className="border-t pt-3 text-sm">
+                <h3 className="font-medium">Mirip, tapi beda arti</h3>
+                <ul className="list-disc pl-5">
+                  {lesson.langNotes.map((note) => (
+                    <li key={note} className="mt-1">
+                      {renderMessage(note)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
         ) : step === 'purpose' ? (
           <div key="purpose" ref={focusOnMount} tabIndex={-1} className="rounded">
             <ContextualDeck
@@ -79,7 +95,7 @@ function ReadStage({ lesson, task, attempts, before, onFinish, next }: StageProp
           </div>
         ) : step === 'trace' ? (
           <div key="trace" ref={focusOnMount} tabIndex={-1} className="rounded">
-            <TraceQuiz frames={stage.trace} onFrame={setFrame} onDone={(right, total) => setTraced([right, total])} />
+            <TraceQuiz lang={lesson.lang} frames={stage.trace} onFrame={setFrame} onDone={(right, total) => setTraced([right, total])} />
           </div>
         ) : guess === null ? (
           // Not the deck: it would turn green on a right guess, which is not to be judged yet.

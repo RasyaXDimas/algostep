@@ -1,10 +1,10 @@
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { StageProgress } from '@/components/StageProgress';
-import { CHAPTERS, LESSON_IDS, LESSONS } from '@/data/lessons';
-import { lessonState, nextStep, type Attempt, type LessonState } from '@/engine/learner';
+import { CHAPTERS, lessonIds, LESSONS, lessonsIn } from '@/data/lessons';
+import { lessonState, nextStep, type LessonState, type Log } from '@/engine/learner';
 import { href } from '@/hooks/useRoute';
-import { TIER_CONFIG, type LessonMeta } from '@/types/curriculum';
+import { TIER_CONFIG, type Lang, type LessonMeta } from '@/types/curriculum';
 
 export const shortDate = (at: number) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(at);
 
@@ -18,7 +18,7 @@ const isDone = (state: LessonState) => state.status === 'done' || state.status =
 
 const row = 'flex min-h-12 w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50';
 
-function LessonRow({ entry: { lesson, number, state }, attempts, now }: { entry: Entry; attempts: Attempt[]; now: number }) {
+function LessonRow({ entry: { lesson, number, state }, attempts, now }: { entry: Entry; attempts: Log; now: number }) {
   const parked = state.parkedUntil > now;
   return (
     <li>
@@ -60,16 +60,18 @@ const Fold = ({ children }: { children: ReactNode }) => (
 );
 
 /** All lessons by chapter. The chapter to go on with starts open, and finished lessons take one row. */
-export function LessonList({ attempts }: { attempts: Attempt[] }) {
+export function LessonList({ attempts, lang }: { attempts: Log; lang: Lang }) {
   const now = Date.now();
-  const chapters = Object.entries(CHAPTERS).map(([chapter, name]) => {
-    const entries = LESSONS.map((lesson, i): Entry => ({ lesson, number: i + 1, state: lessonState(attempts, lesson.id) })).filter(
+  const lessons = lessonsIn(lang);
+  const chapters = Object.entries(CHAPTERS).flatMap(([chapter, name]) => {
+    const entries = lessons.map((lesson, i): Entry => ({ lesson, number: i + 1, state: lessonState(attempts, lesson.id) })).filter(
       (e) => String(e.lesson.chapter) === chapter,
     );
-    return { chapter, name, done: entries.filter((e) => isDone(e.state)), todo: entries.filter((e) => !isDone(e.state)) };
+    if (entries.length === 0) return [];
+    return [{ chapter, name, done: entries.filter((e) => isDone(e.state)), todo: entries.filter((e) => !isDone(e.state)) }];
   });
   const started = chapters.filter((c) => c.todo.some((e) => e.state.status === 'active'));
-  const step = nextStep(attempts, LESSON_IDS, now);
+  const step = nextStep(attempts, lessonIds(lang), now);
   const current =
     step.type === 'learn'
       ? chapters.filter((c) => c.todo.some((e) => e.lesson.id === step.lessonId)) // the lesson on the card above
@@ -115,6 +117,9 @@ export function LessonList({ attempts }: { attempts: Attempt[] }) {
           {rows(c.todo)}
         </details>
       ))}
+      {lessons.length < LESSONS.length && (
+        <p className="border-t px-1 pt-3 text-sm text-muted-foreground">{LESSONS.length - lessons.length} soal lain menyusul.</p>
+      )}
     </nav>
   );
 }

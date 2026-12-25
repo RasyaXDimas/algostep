@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS, loadLesson } from '../index';
-import { atomicScore, createAtomicState, formatAtomicLines, pathCode, submitAtomicToken } from '../../../engine/atomicEngine';
+import { atomicScore, createAtomicState, pathCode, submitAtomicToken, withHeader } from '../../../engine/atomicEngine';
 import { buildOptions } from '../../../engine/guidedEngine';
 import { allTests, analyzeHardCode, evaluateHardCodeSync } from '../../../engine/hardEvaluator';
+import type { Evaluate } from '../../../engine/serve';
 import { similarity, versions } from '../../../engine/shapes';
 import { traceQuestions } from '../../../engine/traceQuiz';
 import {
@@ -12,9 +13,11 @@ import {
   type AlgorithmLesson,
   type GuidedStage,
   type HardStage,
+  type Lang,
   type PreHardStage,
   type TraceFrame,
 } from '../../../types/curriculum';
+import { CASES, engineOf, withoutTypes } from './languages';
 
 /** The most taps a Pre-Hard run may need once punctuation is typed automatically. */
 const MAX_TAPS = 50;
@@ -25,11 +28,18 @@ const STYLE_ONLY = /\bvar\b/;
 const codeOf = (stage: GuidedStage, answers: string[]) =>
   stage.lines.map((line) => line.map((p) => (p.kind === 'code' ? p.text : answers[p.blankIndex])).join('')).join('\n');
 
-const solves = (code: string, lesson: AlgorithmLesson) =>
-  evaluateHardCodeSync(code, lesson.fnName, allTests(lesson.tiers.hard)).allPassed;
+const solverOf = async (lang: Lang) => {
+  const evaluate = await engineOf(lang);
+  return (code: string, lesson: AlgorithmLesson) => {
+    const tests = allTests(lesson.tiers.hard);
+    // Code that gives wrong results needs no slow type check.
+    if (lang === 'ts' && !evaluateHardCodeSync(withoutTypes(code), lesson.fnName, tests).allPassed) return false;
+    return evaluate(code, lesson.fnName, tests).allPassed;
+  };
+};
 
-function checkTrace(trace: TraceFrame[], code: string, where: string) {
-  const questions = traceQuestions(trace);
+function checkTrace(trace: TraceFrame[], code: string, where: string, lang: Lang) {
+  const questions = traceQuestions(trace, lang);
   expect(questions.length, `${where}: trace must allow >= 2 questions`).toBeGreaterThanOrEqual(2);
   const known = `${code}\n${trace[0].note}`.split(/[^\w$]+/);
   for (const { variable } of questions) {
@@ -43,7 +53,7 @@ function checkTrace(trace: TraceFrame[], code: string, where: string) {
   }
 }
 
-function checkHard(stage: HardStage, fnName: string, where: string) {
+function checkHard(evaluate: Evaluate, stage: HardStage, fnName: string, where: string, lang: Lang) {
   const tests = allTests(stage);
   expect(stage.tests.length, `${where}: tests`).toBeGreaterThanOrEqual(4);
   expect(stage.tests.filter((t) => t.isEdgeCase).length, `${where}: edge cases`).toBeGreaterThanOrEqual(1);
@@ -51,16 +61,16 @@ function checkHard(stage: HardStage, fnName: string, where: string) {
   const inputs = tests.map((t) => JSON.stringify(t.args));
   expect(new Set(inputs).size, `${where}: every test needs a different input`).toBe(inputs.length);
 
-  expect(stage.starterCode, `${where}: starter`).toContain(`function ${fnName}(`);
-  expect(evaluateHardCodeSync(stage.starterCode, fnName, tests).allPassed, `${where}: starter must not pass`).toBe(false);
+  expect(stage.starterCode, `${where}: starter`).toContain(`${lang === 'py' ? 'def' : 'function'} ${fnName}(`);
+  expect(evaluate(stage.starterCode, fnName, tests).allPassed, `${where}: starter must not pass`).toBe(false);
 
   expect(stage.samples.some((s) => s.expectPass), `${where}: needs a passing sample`).toBe(true);
   for (const sample of stage.samples) {
-    const result = evaluateHardCodeSync(sample.code, fnName, tests);
-    const failed = result.results.filter((r) => !r.passed).map((r) => `${r.label} -> ${JSON.stringify(r.actual) ?? r.error}`);
+    const result = evaluate(sample.code, fnName, tests);
+    const failed = result.results.filter((r) => !r.passed).map((r) => `${r.label} -> ${r.shown ?? JSON.stringify(r.actual) ?? r.error}`);
     expect(result.allPassed, `${where}: sample "${sample.name}" ${result.compileError ?? failed.join('; ')}`).toBe(sample.expectPass);
     if (sample.expectPass) {
-      expect(analyzeHardCode(sample.code, stage).detectedApproach, `${where}: no approach matches sample "${sample.name}"`).not.toBeNull();
+      expect(analyzeHardCode(sample.code, stage, lang).detectedApproach, `${where}: no approach matches sample "${sample.name}"`).not.toBeNull();
     }
   }
 }
@@ -86,15 +96,27 @@ const balanced = (line: string) =>
 describe('lesson list', () => {
   it('has unique ids and a file for every lesson', async () => {
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
-    const files = Object.keys(import.meta.glob('../[0-9]*.ts')).map((p) => p.replace(/^.*\/\d+-|\.ts$/g, ''));
-    expect(files.sort()).toEqual(LESSONS.map((l) => l.id).sort());
+    const files = Object.keys(import.meta.glob(['../[0-9]*.ts', '../{py,ts}/[0-9]*.ts'])).map((p) => p.replace(/^\.\.\/|\d+-|\.ts$/g, ''));
+    expect(files.sort()).toEqual(CASES.map(([id, lang]) => (lang === 'js' ? id : `${lang}/${id}`)).sort());
   });
 });
 
-describe.each(LESSONS.map((l) => l.id))('%s', (id) => {
-  it('slot tiers: answers form working code, every wrong option is explained and really wrong', async () => {
-    const lesson = await loadLesson(id);
+describe.each(CASES)('%s %s', (id, lang) => {
+  // Parts of the JavaScript lesson are reused; its words must not come along. langNotes compare the two on purpose.
+  it.runIf(lang === 'py')('Python text has no JavaScript values in it', async () => {
+    const { langNotes: _, intro: __, ...lesson } = await loadLesson(id, lang);
+    const texts: string[] = [];
+    JSON.stringify(lesson, (_, value) => {
+      if (typeof value === 'string') texts.push(value);
+      return value;
+    });
+    expect(texts.filter((t) => /`(true|false|null|undefined)`|\b([Aa]rray|[Oo]bject)\b/.test(t) && !/JavaScript/.test(t))).toEqual([]);
+  });
+
+  it('slot tiers: answers form working code, every wrong option is explained and really wrong', { timeout: 60_000 }, async () => {
+    const [lesson, solves] = await Promise.all([loadLesson(id, lang), solverOf(lang)]);
     expect(lesson.id).toBe(id);
+    if (lang !== 'js') expect(lesson.langNotes?.length, 'langNotes').toBeOneOf([1, 2, 3]);
     const problems: string[] = [];
 
     for (const tier of GUIDED_TIERS) {
@@ -109,7 +131,7 @@ describe.each(LESSONS.map((l) => l.id))('%s', (id) => {
         const slots = stage.lines.flat().flatMap((p) => (p.kind === 'blank' ? [p.blankIndex] : []));
         expect(slots, `${where}: slots must appear in order 0..n`).toEqual(stage.blanks.map((_, i) => i));
         if (!solves(codeOf(stage, answers), lesson)) problems.push(`${where}: correct answers do not pass the Hard tests`);
-        checkTrace(stage.trace, codeOf(stage, answers), where);
+        checkTrace(stage.trace, codeOf(stage, answers), where, lang);
 
         stage.blanks.forEach((blank, i) => {
           const at = `${where} blank ${i} (${blank.answer})`;
@@ -117,6 +139,7 @@ describe.each(LESSONS.map((l) => l.id))('%s', (id) => {
             problems.push(`${at}: needs exactly ${TIER_CONFIG[tier].optionCount} different options, has ${blank.options.length}`);
           if (!blank.options.includes(blank.answer)) problems.push(`${at}: answer missing from options`);
           for (const option of blank.options) {
+            if (lang === 'py' && option.trim().endsWith(':')) problems.push(`${at}: option "${option}" ends with :`);
             if (option.trim().endsWith(';')) problems.push(`${at}: option "${option}" ends with ;`);
             if (option === blank.answer) continue;
             if (!blank.wrongHints[option]) problems.push(`${at}: no hint for "${option}"`);
@@ -129,8 +152,8 @@ describe.each(LESSONS.map((l) => l.id))('%s', (id) => {
     expect(problems).toEqual([]);
   });
 
-  it('Pre-Hard: every path builds working code within the tap limit', async () => {
-    const lesson = await loadLesson(id);
+  it('Pre-Hard: every path builds working code within the tap limit', { timeout: 60_000 }, async () => {
+    const [lesson, solves] = await Promise.all([loadLesson(id, lang), solverOf(lang)]);
     const stage = lesson.tiers.prehard;
     const branches = Object.keys(stage.traceByBranch);
     expect(branches.length, 'needs a second path').toBeGreaterThanOrEqual(2);
@@ -142,7 +165,7 @@ describe.each(LESSONS.map((l) => l.id))('%s', (id) => {
       expect(code.split('\n').filter((line) => !balanced(line)), `${branch}: a line breaks inside brackets`).toEqual([]);
       expect(Math.max(...shapes.map((s) => similarity(s, code))), `${branch}: follows no code of Easy to Challenge\n${code}`).toBeGreaterThanOrEqual(0.95);
       expect(atomicScore(walk(stage, branch, true)).total, `${branch}: taps`).toBeLessThanOrEqual(MAX_TAPS);
-      checkTrace(stage.traceByBranch[branch], code, `prehard ${branch}`);
+      checkTrace(stage.traceByBranch[branch], code, `prehard ${branch}`, lang);
     }
 
     const problems: string[] = [];
@@ -167,27 +190,28 @@ describe.each(LESSONS.map((l) => l.id))('%s', (id) => {
         if (question.includes(`\`${token}\``) || question.split(/[^\w$]+/).includes(token)) problems.push(`promptFor gives away "${token}"`);
 
     // Steps made by addPath(): every wrong token is explained and really wrong. Older hand-written steps lean on the pool.
-    const second = walk(stage, branches[1], false).history;
-    second.forEach((item, i) => {
+    for (const branch of lang === 'py' ? branches : branches.slice(1)) {
+    const path = walk(stage, branch, false).history;
+    path.forEach((item, i) => {
       const step = stage.steps[item.stepId];
-      if (!item.stepId.startsWith(branches[1])) return;
+      if (lang !== 'py' && !item.stepId.startsWith(branch)) return;
       if (step.options.length !== 4) problems.push(`${item.stepId}: needs 4 options of its own, has ${step.options.length}`);
       for (const option of step.options.filter((o) => !(o in step.accept))) {
         if (!step.wrongHints[option]) problems.push(`${item.stepId}: no hint for "${option}"`);
-        if (STYLE_ONLY.test(option) || /^[(){}[\];,.]$/.test(item.token)) continue;
-        const swapped = formatAtomicLines(second.map((h, j) => (j === i ? { ...h, token: option } : h)));
-        const code = [stage.headerLine, ...swapped.map((l) => l.text), stage.footerLine].join('\n');
+        if (STYLE_ONLY.test(option) || /^[(){}[\];,.:]$/.test(item.token)) continue;
+        const code = withHeader(stage, path.map((h, j) => (j === i ? { ...h, token: option } : h)));
         if (solves(code, lesson)) problems.push(`${item.stepId}: "${option}" instead of "${item.token}" also passes every test`);
       }
     });
+    }
     expect(problems).toEqual([]);
   });
 
-  it('Hard and its two sibling problems are solvable and cannot be hard-coded', async () => {
-    const lesson = await loadLesson(id);
-    checkHard(lesson.tiers.hard, lesson.fnName, 'hard');
+  it('Hard and its two sibling problems are solvable and cannot be hard-coded', { timeout: 60_000 }, async () => {
+    const [lesson, evaluate] = await Promise.all([loadLesson(id, lang), engineOf(lang)]);
+    checkHard(evaluate, lesson.tiers.hard, lesson.fnName, 'hard', lang);
     expect(lesson.siblings).toHaveLength(2);
-    for (const sibling of lesson.siblings) checkHard(sibling, sibling.fnName, sibling.id);
+    for (const sibling of lesson.siblings) checkHard(evaluate, sibling, sibling.fnName, sibling.id, lang);
     const ids = [lesson.id, ...lesson.siblings.map((s) => s.id)];
     expect(new Set(ids).size, 'sibling ids must be unique').toBe(3);
   });

@@ -72,6 +72,7 @@ function ChangeStage({ lesson, tasks, attempts, before, onFinish, next }: StageP
 
   return (
     <StageLayout
+      lesson={lesson}
       // No examples: they show what the old rules give.
       mission={`Soal awal: ${lesson.tiers.challenge.mission}`}
       question={
@@ -80,13 +81,13 @@ function ChangeStage({ lesson, tasks, attempts, before, onFinish, next }: StageP
           : {
               text: task.request,
               counter: `${index + 1} dari ${tasks.length}`,
-              note: `Diminta: ${showCall(lesson.fnName, example.args)} → ${showValue(example.expected)}`,
+              note: `Diminta: ${showCall(lesson.fnName, example.args, lesson.lang)} → ${showValue(example.expected, lesson.lang)}`,
             }
       }
       code={
         <CodePanel
           key={index}
-          lines={plainLines(codeLines(source.join('\n')))}
+          lines={plainLines(codeLines(source.join('\n'), lesson.lang))}
           source={source}
           marks={marks}
           onLine={(line) => apply(pickLine(task, state, line))}
@@ -95,7 +96,7 @@ function ChangeStage({ lesson, tasks, attempts, before, onFinish, next }: StageP
       }
       panel={
         finished ? (
-          <StageDone lessonId={lesson.id} attempts={attempts} before={before} results={results} />
+          <StageDone lesson={lesson} attempts={attempts} before={before} results={results} />
         ) : state.finished ? (
           <div key={`why ${index}`} ref={focusOnMount} tabIndex={-1} className="rounded text-sm">
             <p>{renderMessage(task.why)}</p>

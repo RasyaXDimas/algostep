@@ -4,6 +4,8 @@ import { EditorView } from '@uiw/react-codemirror';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import HardStageView from '@/components/HardStageView';
 import lesson from '@/data/lessons/09-two-sum';
+import { loadLesson } from '@/data/lessons';
+import type { HardEvaluationResult } from '@/engine/hardEvaluator';
 import type { Attempt } from '@/engine/learner';
 import { loadDraft, saveDraft } from '@/store/attempts';
 
@@ -31,6 +33,46 @@ Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 afterEach(() => {
   cleanup();
   localStorage.clear();
+});
+
+it('Python: says what is loading, keeps the code when that fails, and has its own draft', async () => {
+  const workers: FakeWorker[] = [];
+  class FakeWorker {
+    onmessage?: (event: { data: unknown }) => void;
+    asked = 0;
+    constructor() {
+      workers.push(this);
+    }
+    postMessage() {
+      this.asked++;
+    }
+    terminate() {}
+    say = (data: unknown) => act(async () => this.onmessage?.({ data }));
+  }
+  vi.stubGlobal('Worker', FakeWorker);
+  try {
+    const python = await loadLesson('fizzbuzz', 'py');
+    saveDraft('fizzbuzz', { code: 'punya JavaScript' });
+    render(<HardStageView lesson={python} attempts={[]} before={[]} onFinish={() => {}} next={null} problemId="main" onProblem={() => {}} />);
+    expect(EditorView.findFromDOM(document.querySelector('.cm-editor')!)!.state.doc.toString()).toBe(python.tiers.hard.starterCode);
+    expect(screen.getByRole('status').textContent).toContain('Menyiapkan Python');
+
+    await workers[0].say('failed');
+    expect(screen.queryByText(/Menyiapkan Python/)).toBeNull();
+    // The next run starts over, and still cannot load.
+    click('Jalankan');
+    await workers[1].say('failed');
+    expect(await screen.findByText(/gagal dimuat. Kodemu aman/)).toBeTruthy();
+
+    click('Jalankan');
+    await workers[2].say('ready');
+    expect(workers[2].asked).toBe(1);
+    const one = { label: 'x', expected: ['1'], actual: null, passed: false, error: null };
+    await workers[2].say({ compileError: null, missingFunction: false, infiniteLoopDetected: false, allPassed: false, passCount: 0, results: [one] } satisfies HardEvaluationResult);
+    expect(screen.getAllByText('None')[0]).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 describe('HardStageView', () => {

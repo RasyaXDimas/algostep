@@ -209,7 +209,7 @@ it('the stairs climb only on the way up', () => {
     (tier, at): Attempt => ({ lessonId: 'two-sum', tier, variant: 'main', kind: 'learn', passed: true, firstTry: at === 0 ? 1 : 0, total: 1, help: false, at }),
   );
   const climbs = (before: Attempt[], attempts: Attempt[]) => {
-    const view = render(<StageDone lessonId="two-sum" attempts={attempts} before={before} results={[true]} />);
+    const view = render(<StageDone lesson={{ id: 'two-sum' }} attempts={attempts} before={before} results={[true]} />);
     const steps = view.container.querySelectorAll('.animate-climb').length;
     view.unmount();
     return steps;

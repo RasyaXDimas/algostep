@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { AccountScreen } from '@/components/AccountScreen';
 import { HomeScreen } from '@/components/HomeScreen';
 import { LessonScreen } from '@/components/LessonScreen';
 import { LESSONS } from '@/data/lessons';
 import { useProgress } from '@/hooks/useProgress';
-import { useRoute } from '@/hooks/useRoute';
-import { TIER_CONFIG } from '@/types/curriculum';
+import { attemptsIn } from '@/engine/learner';
+import { chooseLang, useLang, useRoute } from '@/hooks/useRoute';
+import { LANGS, TIER_CONFIG } from '@/types/curriculum';
 
 /**
  * iOS keeps the layout viewport full height under the on-screen keyboard, so shrink the lesson by hand.
@@ -36,6 +37,13 @@ export default function App() {
   const route = useRoute();
   const progress = useProgress();
   const { attempts, account, sync, record } = progress;
+  const lang = useLang();
+  const log = useMemo(() => attemptsIn(attempts, lang), [attempts, lang]);
+  // Home and the next visit stay in the language of the lesson opened last.
+  const opened = route.screen === 'lesson' ? route.lang : null;
+  useEffect(() => {
+    if (opened) chooseLang(opened);
+  }, [opened]);
   // While offline the device's own word counts, so a signed-in learner can go on without a connection.
   const locked = account === null || sync === 'expired';
   useKeyboardHeight(route.screen === 'lesson' && !locked);
@@ -46,7 +54,7 @@ export default function App() {
       ? 'AlgoStep'
       : route.screen === 'account'
         ? 'Akun – AlgoStep'
-        : `${LESSONS.find((l) => l.id === route.lessonId)!.title} · ${TIER_CONFIG[route.tier === 'ulasan' ? 'hard' : route.tier].label} – AlgoStep`;
+        : `${LESSONS.find((l) => l.id === route.lessonId)!.title} · ${TIER_CONFIG[route.tier === 'ulasan' ? 'hard' : route.tier].label}${lang === 'js' ? '' : ` · ${LANGS[lang]}`} – AlgoStep`;
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -55,6 +63,6 @@ export default function App() {
   if (locked || route.screen === 'account') {
     return <AccountScreen progress={progress} invite={route.screen === 'account' ? route.invite : undefined} />;
   }
-  if (route.screen === 'home') return <HomeScreen attempts={attempts} account={account} />;
-  return <LessonScreen route={route} attempts={attempts} onAttempt={record} />;
+  if (route.screen === 'home') return <HomeScreen attempts={log} all={attempts} lang={lang} account={account} />;
+  return <LessonScreen route={route} attempts={log} onAttempt={record} />;
 }

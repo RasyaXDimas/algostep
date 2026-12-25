@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { javascript } from '@codemirror/lang-javascript';
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { oneDarkTheme } from '@codemirror/theme-one-dark';
 import { tags } from '@lezer/highlight';
-import CodeMirror, { EditorView, keymap, Prec, type ReactCodeMirrorRef } from '@uiw/react-codemirror';
+import CodeMirror, { EditorView, keymap, Prec, type Extension, type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { CheckIcon, ChevronDownIcon, PlayIcon, RotateCcwIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { CodePanel, plainLines, renderMessage, StageLayout, SYN_CLASS, type StageProps } from '@/components/stage';
 import { StageProgress } from '@/components/StageProgress';
@@ -12,14 +12,20 @@ import { LESSONS } from '@/data/lessons';
 import { codeLines } from '@/data/lessons/helpers';
 import { allTests, analyzeHardCode, type HardCodeAnalysis, type HardEvaluationResult, type TestCaseResult } from '@/engine/hardEvaluator';
 import { lessonState } from '@/engine/learner';
-import { runHardCodeSandboxed } from '@/engine/sandboxRunner';
+import { closeEngine, runHardCodeSandboxed, warmUp } from '@/engine/sandboxRunner';
 import { showCall, showValue } from '@/lib/show';
 import { cn } from '@/lib/utils';
 import { loadDraft, saveDraft } from '@/store/attempts';
-import type { ApproachRule } from '@/types/curriculum';
+import { INDENT, LANGS, type ApproachRule, type Lang } from '@/types/curriculum';
 
 /** Most used first, counted over the sample solutions of all lessons. */
-const SYMBOLS = [...`;=(){}.+[]',-<>!%*&|/"`];
+const SYMBOLS: Record<Lang, string[]> = {
+  js: [...`;=(){}.+[]',-<>!%*&|/"`],
+  py: [...`:=()[]._,'+-<>!%*#{}/"`],
+  ts: [...`;=(){}:.+[]',-<>!%*&|/"`],
+};
+/** What the first run needs, measured compressed. */
+const DOWNLOAD: Record<Lang, string> = { js: '', py: 'sekitar 6 MB', ts: 'sekitar 1 MB' };
 const LEAVE_EDITOR = 'Di editor, Tab membuat indentasi. Untuk keluar, tekan Escape lalu Tab.';
 const LOOP_TEXT = 'Kodemu tidak berhenti: ada perulangan yang berjalan terus. Periksa syarat berhentinya dan nilai yang berubah tiap putaran.';
 
@@ -52,10 +58,10 @@ const ApproachList = ({ approaches }: { approaches: ApproachRule[] }) => (
   </ul>
 );
 
-function Test({ test, input }: { test: TestCaseResult; input: string }) {
+function Test({ test, input, lang }: { test: TestCaseResult; input: string; lang: Lang }) {
   const Icon = test.passed ? CheckIcon : XIcon;
   const actual =
-    test.error === '__INFINITE_LOOP__' ? 'tidak selesai' : test.error ? `error: ${test.error}` : showValue(test.actual);
+    test.error === '__INFINITE_LOOP__' ? 'tidak selesai' : test.error ? `error: ${test.error}` : (test.shown ?? showValue(test.actual, lang));
   return (
     <div className="min-w-0 text-sm">
       <p className="flex items-start gap-1.5 font-medium">
@@ -69,10 +75,11 @@ function Test({ test, input }: { test: TestCaseResult; input: string }) {
         <dt className="text-muted-foreground">Masukan</dt>
         <dd className="font-mono">{input}</dd>
         <dt className="text-muted-foreground">Seharusnya</dt>
-        <dd className="font-mono">{showValue(test.expected)}</dd>
+        <dd className="font-mono">{showValue(test.expected, lang)}</dd>
         <dt className="text-muted-foreground">Hasilmu</dt>
         <dd className="font-mono">{actual}</dd>
       </dl>
+      {test.tip && <p className="mt-1">{renderMessage(test.tip)}</p>}
     </div>
   );
 }
@@ -83,18 +90,20 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
   const sibling = lesson.siblings.find((s) => s.id === problemId);
   const stage = sibling ?? lesson.tiers.hard;
   const fnName = sibling?.fnName ?? lesson.fnName;
+  const lang = lesson.lang ?? 'js';
   // A due review starts from an empty editor. Its date is in the name, so the old code and older reviews stay untouched.
   const [review] = useState(() => {
     const due = lessonState(attempts, lesson.id).reviewDue;
     return due !== null && due <= Date.now() ? `@${due}` : '';
   });
-  const draftId = (sibling?.id ?? lesson.id) + review;
+  const problem = `${lang === 'js' ? '' : `${lang}/`}${sibling?.id ?? lesson.id}`;
+  const draftId = problem + review;
   const variant = sibling?.id ?? 'main';
   const meta = LESSONS.find((l) => l.id === lesson.id);
   const leetcode = sibling ? sibling.leetcode : meta?.leetcode;
   const tests = allTests(stage);
-  const params = (/\(([^)]*)\)/.exec(stage.starterCode)?.[1] ?? '').split(',').map((p) => p.trim());
-  const inputOf = (i: number) => tests[i].args.map((arg, j) => `${params[j] || `nilai ${j + 1}`} = ${showValue(arg)}`).join(', ');
+  const params = (/\(([^)]*)\)/.exec(stage.starterCode)?.[1] ?? '').split(',').map((p) => p.split(':')[0].trim());
+  const inputOf = (i: number) => tests[i].args.map((arg, j) => `${params[j] || `nilai ${j + 1}`} = ${showValue(arg, lang)}`).join(', ');
 
   const [code, setCode] = useState(() => loadDraft(draftId).code ?? stage.starterCode);
   const [pseudo, setPseudo] = useState(() => loadDraft(draftId).help);
@@ -103,6 +112,7 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
   const [confirm, setConfirm] = useState<'reset' | 'pseudo' | 'stuck' | null>(null);
   const [run, setRun] = useState<{ result: HardEvaluationResult; analysis: HardCodeAnalysis } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [engine, setEngine] = useState<'loading' | 'ready' | 'failed'>(lang === 'js' ? 'ready' : 'loading');
   const [outcome, setOutcome] = useState<'passed' | 'stuck' | null>(null);
   /** The stairs play once, for the run that passed. */
   const [wave, setWave] = useState(false);
@@ -133,7 +143,7 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
   };
 
   // Its own draft, so the code that passed is never overwritten. Not named after the review, which is over by the next visit.
-  const otherDraft = (approach: ApproachRule) => `${sibling?.id ?? lesson.id}~${approach.id}`;
+  const otherDraft = (approach: ApproachRule) => `${problem}~${approach.id}`;
   const tryOther = (approach: ApproachRule) => {
     setAvoid(approach);
     setCode(loadDraft(otherDraft(approach)).code ?? stage.starterCode);
@@ -154,8 +164,9 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
     running.current = true;
     setBusy(true);
     try {
-      const result = await runHardCodeSandboxed(code, fnName, tests);
-      setRun({ result, analysis: analyzeHardCode(code, stage) });
+      const result = await runHardCodeSandboxed(code, fnName, tests, lang);
+      setEngine(result.loadFailed ? 'failed' : 'ready');
+      setRun({ result, analysis: analyzeHardCode(code, stage, lang) });
       setPanelOpen(true);
       setHintsOpen(false);
       setConfirm(null);
@@ -171,8 +182,9 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
   const runRef = useRef(runCode);
   runRef.current = runCode;
 
-  const [extensions] = useState(() => [
-    javascript(),
+  const [syntax, setSyntax] = useState<Extension>(() => (lang === 'py' ? [] : javascript({ typescript: lang === 'ts' })));
+  const [base] = useState(() => [
+    indentUnit.of(INDENT[lang]),
     // Replaces the default Mod-Enter (insert blank line), which would edit the code on every run.
     Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => (void runRef.current(), true) }])),
     EditorView.lineWrapping,
@@ -180,6 +192,17 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
     PANEL_THEME,
     SYNTAX,
   ]);
+  const extensions = useMemo(() => [syntax, base], [syntax, base]);
+
+  useEffect(() => {
+    let left = false;
+    if (lang === 'py') void import('@codemirror/lang-python').then((m) => left || setSyntax(m.python()), () => {}); // only colours are missing then
+    void warmUp(lang).then((ok) => left || setEngine(ok ? 'ready' : 'failed'));
+    return () => {
+      left = true;
+      closeEngine(lang);
+    };
+  }, [lang]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -233,7 +256,7 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
   const result = run?.result;
   const passCount = result?.passCount ?? 0;
   const message = result && !result.loadFailed ? `${passCount} dari ${tests.length} lulus` : '';
-  const problem = !result
+  const trouble = !result
     ? null
     : result.loadFailed
       ? 'Pemeriksa kode gagal dimuat. Kodemu aman. Periksa koneksi internetmu, lalu jalankan lagi.'
@@ -319,13 +342,13 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
             {result.allPassed && outcome === 'passed' && !avoid && <StageProgress attempts={attempts} lessonId={lesson.id} climb={wave} className="h-9 w-18" />}
             {message}
           </p>
-          {problem && (
+          {trouble && (
             <p className="flex items-start gap-1.5 text-sm text-destructive wrap-anywhere">
               <XIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span className="min-w-0">{result.compileError ? problem : renderMessage(problem)}</span>
+              <span className="min-w-0">{result.compileError ? trouble : renderMessage(trouble)}</span>
             </p>
           )}
-          {firstFail && <Test test={firstFail.test} input={inputOf(firstFail.i)} />}
+          {firstFail && <Test test={firstFail.test} input={inputOf(firstFail.i)} lang={lang} />}
           {notes.map((note) => (
             <p key={note.id} className="flex items-start gap-1.5 text-sm">
               <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-600" />
@@ -342,7 +365,7 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
               </summary>
               <div className="flex flex-col gap-3 pt-1">
                 {rest.map((r) => (
-                  <Test key={r.i} test={r.test} input={inputOf(r.i)} />
+                  <Test key={r.i} test={r.test} input={inputOf(r.i)} lang={lang} />
                 ))}
               </div>
             </details>
@@ -391,7 +414,7 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
         <div ref={grab('sample')} tabIndex={-1} className="flex shrink-0 flex-col gap-2 outline-none">
           <h2 className="flex min-h-11 items-center pr-24 text-sm font-medium">Contoh jawaban. Kodemu tetap ada di editor.</h2>
           <div className="flex max-h-80 flex-col">
-            <CodePanel lines={plainLines(codeLines(sample))} />
+            <CodePanel lines={plainLines(codeLines(sample, lang))} />
           </div>
         </div>
       )}
@@ -404,6 +427,11 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
         {busy ? '' : message}
       </p>
       {outcome && next}
+      {engine === 'loading' && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Menyiapkan {LANGS[lang]}, {DOWNLOAD[lang]}, cukup sekali. Kamu sudah bisa mulai menulis.
+        </p>
+      )}
       {/* On touch screens this row and the symbol row take turns, so the editor keeps its height and "Jalankan" its place. */}
       {lesson.siblings.length > 0 && (
         <label className={cn('flex items-center gap-2 text-sm pointer-coarse:group-has-[.cm-focused]/stage:hidden', outcome && 'max-lg:hidden')}>
@@ -425,17 +453,17 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
         </label>
       )}
       <div role="group" aria-label="Simbol" className="hidden gap-1 overflow-x-auto overscroll-x-contain pointer-coarse:group-has-[.cm-focused]/stage:flex">
-        {['  ', ...SYMBOLS].map((symbol) => (
+        {[INDENT[lang], ...SYMBOLS[lang]].map((symbol) => (
           <Button
             key={symbol}
             variant="outline"
             className="min-h-11 min-w-11 shrink-0 font-mono text-base"
-            aria-label={symbol === '  ' ? 'Indentasi, dua spasi' : undefined}
+            aria-label={symbol === INDENT[lang] ? 'Indentasi' : undefined}
             // Keeps the editor focused, so the on-screen keyboard stays open.
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => insert(symbol)}
           >
-            {symbol === '  ' ? '⇥' : symbol}
+            {symbol === INDENT[lang] ? '⇥' : symbol}
           </Button>
         ))}
       </div>
@@ -455,7 +483,7 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
             void runCode();
           }}
         >
-          <PlayIcon aria-hidden /> {busy ? 'Menjalankan…' : 'Jalankan'}
+          <PlayIcon aria-hidden /> {busy ? (engine === 'loading' ? 'Menyiapkan…' : 'Menjalankan…') : 'Jalankan'}
         </Button>
         <Button
           ref={hintButton}
@@ -488,9 +516,11 @@ export default function HardStageView({ lesson, attempts, onFinish, next, proble
 
   return (
     <StageLayout
+      // The pictures are about the main problem.
+      lesson={sibling ? undefined : lesson}
       mission={`${avoid ? `Kali ini tanpa "${avoid.label}". ` : review ? 'Ulasan dari editor kosong. ' : ''}${stage.mission}`}
       // Not stageExamples(): a sibling problem has its own function and tests.
-      examples={stage.tests.slice(0, 2).map((t) => `${showCall(fnName, t.args)} → ${showValue(t.expected)}`)}
+      examples={stage.tests.slice(0, 2).map((t) => `${showCall(fnName, t.args, lang)} → ${showValue(t.expected, lang)}`)}
       fillCode
       code={
         <CodeMirror

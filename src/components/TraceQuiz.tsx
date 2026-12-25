@@ -4,7 +4,7 @@ import { renderMessage } from '@/components/stage';
 import { Button } from '@/components/ui/button';
 import { shownValue, traceQuestions } from '@/engine/traceQuiz';
 import { cn } from '@/lib/utils';
-import type { TraceFrame } from '@/types/curriculum';
+import type { Lang, TraceFrame } from '@/types/curriculum';
 
 function ArrayRow({ array, pointers = {} }: { array: (string | number)[]; pointers?: Record<string, number> }) {
   // A pointer may stand just outside the array; draw an empty box there.
@@ -41,6 +41,7 @@ function ArrayRow({ array, pointers = {} }: { array: (string | number)[]; pointe
 }
 
 export interface TraceQuizProps {
+  lang?: Lang;
   frames: TraceFrame[];
   /** The step now shown, after every move (not for the first one). */
   onFrame?: (index: number) => void;
@@ -49,12 +50,12 @@ export interface TraceQuizProps {
 }
 
 /** Steps through a run of the code, asking for some values before showing them. */
-export function TraceQuiz({ frames, onFrame, onDone }: TraceQuizProps) {
+export function TraceQuiz({ lang, frames, onFrame, onDone }: TraceQuizProps) {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const ref = useRef<HTMLDivElement>(null);
   const done = useRef(false);
-  const questions = traceQuestions(frames);
+  const questions = traceQuestions(frames, lang);
   /** The unanswered question that guards the frame after `at`. */
   const questionAfter = (at: number) => questions.find((q) => q.frame === at + 1 && !(q.frame in answers));
 
@@ -88,7 +89,7 @@ export function TraceQuiz({ frames, onFrame, onDone }: TraceQuizProps) {
         <ul className="flex flex-wrap gap-x-4 gap-y-1 font-mono wrap-anywhere">
           {Object.entries(frame.variables).map(([name, value]) => (
             <li key={name}>
-              {name} = {shownValue(value)}
+              {name} = {shownValue(value, lang)}
             </li>
           ))}
         </ul>

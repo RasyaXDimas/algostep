@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, use, useEffect, useMemo, useState, type Mous
 import { ArrowLeftIcon, CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { ChangeStageView } from '@/components/ChangeStageView';
 import { GuidedStageView } from '@/components/GuidedStageView';
+import { IntroScreen } from '@/components/Intro';
 import { shortDate } from '@/components/LessonList';
 import { PreHardStageView } from '@/components/PreHardStageView';
 import { ReadStageView } from '@/components/ReadStageView';
@@ -14,11 +15,11 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WorkedExample } from '@/components/WorkedExample';
-import { LESSON_IDS, loadLesson, metaOf, tiersOf, titleOf } from '@/data/lessons';
-import { isLow, LADDER, lessonState, nextStep, reviewProblem, type Attempt } from '@/engine/learner';
-import { href, type Route } from '@/hooks/useRoute';
+import { lessonIds, loadLesson, metaOf, tiersOf, titleOf } from '@/data/lessons';
+import { isLow, LADDER, lessonState, nextStep, reviewProblem, type Attempt, type Log } from '@/engine/learner';
+import { currentLang, href, type Route } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
-import { STAGE_GROUPS, TIER_CONFIG, TIER_ORDER, WRITE_TIERS, type AlgorithmLesson, type TierKey } from '@/types/curriculum';
+import { LANGS, STAGE_GROUPS, TIER_CONFIG, TIER_ORDER, WRITE_TIERS, type AlgorithmLesson, type TierKey } from '@/types/curriculum';
 
 const HardStageView = lazy(() => import('@/components/HardStageView'));
 
@@ -32,7 +33,7 @@ const takeLostFocus = (el: HTMLElement | null) => {
 };
 
 /** One sentence saying why the next step is what it is; empty when it would only repeat the StageDone headline. */
-function reasonFor(before: Attempt[], after: Attempt[], done: Attempt): string {
+function reasonFor(before: Log, after: Log, done: Attempt): string {
   const played = (WRITE_TIERS as TierKey[]).indexOf(done.tier);
   if (played < 0) return ''; // practice stages never move the ladder, and the headline has the score
 
@@ -75,15 +76,15 @@ function reasonFor(before: Attempt[], after: Attempt[], done: Attempt): string {
 }
 
 interface NextProps {
-  before: Attempt[];
-  attempts: Attempt[];
+  before: Log;
+  attempts: Log;
   done: Attempt;
   here: string;
   onGo: (event: MouseEvent, target: string) => void;
 }
 
 function NextActions({ before, attempts, done, here, onGo }: NextProps) {
-  const step = nextStep(attempts, LESSON_IDS, done.at);
+  const step = nextStep(attempts, lessonIds(currentLang()), done.at);
   let target = href();
   let label = 'Kembali ke beranda';
   let extra = ' Cukup untuk hari ini.';
@@ -147,10 +148,13 @@ interface StageHostProps {
   promise: Promise<AlgorithmLesson>;
   route: LessonRoute;
   tier: TierKey;
-  attempts: Attempt[];
+  attempts: Log;
   onAttempt: (attempt: Attempt) => void;
   onGo: NextProps['onGo'];
 }
+
+/** Problems explained since the page opened, so going back and forth does not explain them again. */
+const explained = new Set<string>();
 
 /** One visit of one stage. Everything latched here is reset by remounting (see the key in LessonScreen). */
 function StageHost({ promise, route, tier, attempts, onAttempt, onGo }: StageHostProps) {
@@ -159,14 +163,19 @@ function StageHost({ promise, route, tier, attempts, onAttempt, onGo }: StageHos
     const state = lessonState(attempts, route.lessonId);
     return state.showExample && state.ladder === tier;
   });
-  const [finished, setFinished] = useState<{ before: Attempt[]; done: Attempt } | null>(null);
+  const [finished, setFinished] = useState<{ before: Log; done: Attempt } | null>(null);
+  // Someone who finished this problem in another language knows what it asks.
+  const [intro, setIntro] = useState(() => {
+    const met = explained.has(lesson.id) || attempts.known?.has(lesson.id) || attempts.some((a) => a.lessonId === lesson.id);
+    return met || route.problemId !== 'main' ? undefined : lesson.intro;
+  });
   const problemId = lesson.siblings.some((s) => s.id === route.problemId) ? route.problemId : 'main';
 
   const onFinish = (result: StageResult) => {
     const at = Date.now();
     const due = lessonState(attempts, lesson.id).reviewDue;
     const kind = tier === 'hard' && due !== null && due <= at ? 'review' : 'learn';
-    const done: Attempt = { ...result, lessonId: lesson.id, tier, at, kind };
+    const done: Attempt = { ...result, lessonId: lesson.id, tier, at, kind, ...(route.lang !== 'js' && { lang: route.lang }) };
     setFinished({ before: attempts, done });
     onAttempt(done);
   };
@@ -182,8 +191,17 @@ function StageHost({ promise, route, tier, attempts, onAttempt, onGo }: StageHos
   };
 
   return (
-    <div key={String(example)} ref={takeLostFocus} tabIndex={-1} className={cn(column, 'outline-none')}>
-      {example ? (
+    <div key={`${example} ${!intro}`} ref={takeLostFocus} tabIndex={-1} className={cn(column, 'outline-none')}>
+      {intro ? (
+        <IntroScreen
+          intro={intro}
+          lesson={lesson}
+          onStart={() => {
+            explained.add(lesson.id);
+            setIntro(undefined);
+          }}
+        />
+      ) : example ? (
         <WorkedExample lesson={lesson} onStart={() => setExample(false)} />
       ) : tier === 'hard' ? (
         <HardStageView {...props} problemId={problemId} onProblem={(id) => (location.hash = href(lesson.id, 'hard', id))} />
@@ -230,7 +248,7 @@ const loading = (
 );
 
 interface TierNavProps {
-  attempts: Attempt[];
+  attempts: Log;
   lessonId: string;
   open: TierKey;
 }
@@ -332,19 +350,20 @@ function stageName(tier: TierKey) {
 
 export interface LessonScreenProps {
   route: LessonRoute;
-  attempts: Attempt[];
+  /** The log of the language in the address. */
+  attempts: Log;
   onAttempt: (attempt: Attempt) => void;
 }
 
 export function LessonScreen({ route, attempts, onAttempt }: LessonScreenProps) {
-  const { lessonId } = route;
+  const { lessonId, lang } = route;
   const tier: TierKey = route.tier === 'ulasan' ? 'hard' : route.tier;
   const [round, setRound] = useState(0);
   const [tries, setTries] = useState(0);
   // Created above the Suspense boundary: a failed load is dropped from the cache, so asking again while
   // rendering below it would suspend forever instead of showing the error.
-  const promise = useMemo(() => loadLesson(lessonId), [lessonId, tries]);
-  const visit = `${lessonId}/${route.tier}/${route.problemId}/${round}/${tries}`;
+  const promise = useMemo(() => loadLesson(lessonId, lang), [lessonId, lang, tries]);
+  const visit = `${lang}/${lessonId}/${route.tier}/${route.problemId}/${round}/${tries}`;
   /** The visit whose stage has finished: from then on the stairs above show the next step, as the result does. */
   const [ended, setEnded] = useState('');
   if (ended && ended !== visit) setEnded('');
@@ -368,6 +387,7 @@ export function LessonScreen({ route, attempts, onAttempt }: LessonScreenProps) 
         <div className="shrink-0 px-4 pt-1 pb-2">
           <h1 className="leading-snug font-semibold">{titleOf(lessonId)}</h1>
           <p className="text-sm leading-snug text-muted-foreground">{metaOf(lessonId).goal}</p>
+          {lang !== 'js' && <p className="pt-1 text-sm">{LANGS[lang]}</p>}
         </div>
         <nav aria-label="Tahap" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
           <StageList attempts={attempts} lessonId={lessonId} open={tier} />
@@ -382,7 +402,7 @@ export function LessonScreen({ route, attempts, onAttempt }: LessonScreenProps) 
             </a>
             <div className="min-w-0 flex-1">
               <h1 className="truncate text-sm font-semibold">{titleOf(lessonId)}</h1>
-              <p className="truncate text-xs text-muted-foreground">{stageName(tier)}</p>
+              <p className="truncate text-xs text-muted-foreground">{lang !== 'js' && `${LANGS[lang]} · `}{stageName(tier)}</p>
             </div>
             <TierSheet attempts={attempts} lessonId={lessonId} open={tier} step={ended !== visit ? tier : reviewDue === null ? suggested : undefined} />
           </div>

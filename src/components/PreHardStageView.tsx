@@ -9,7 +9,7 @@ import { buildOptions, isRevealed } from '@/engine/guidedEngine';
 import { timesPlayed } from '@/engine/learner';
 import { pickVariant } from '@/engine/shapes';
 import { cn } from '@/lib/utils';
-import { TIER_CONFIG } from '@/types/curriculum';
+import { INDENT, TIER_CONFIG } from '@/types/curriculum';
 
 export function PreHardStageView({ lesson, attempts, before, onFinish, next }: StageProps) {
   const stage = lesson.tiers.prehard;
@@ -47,13 +47,13 @@ export function PreHardStageView({ lesson, attempts, before, onFinish, next }: S
     };
   };
 
-  const body = formatAtomicLines(state.history);
+  const body = formatAtomicLines(state.history, stage.lang);
   if (!step && body.at(-1)!.tokens.length === 0) body.pop();
   const lines = [
     <span className={SYN_CLASS.var}>{stage.headerLine}</span>,
     ...body.map((line, i) => (
       <>
-        {'  '.repeat(line.indent)}
+        {INDENT[stage.lang ?? 'js'].repeat(line.indent)}
         {line.tokens.map((token, j) => (
           <span key={j}>
             {token.spaceBefore && ' '}
@@ -65,7 +65,7 @@ export function PreHardStageView({ lesson, attempts, before, onFinish, next }: S
         )}
       </>
     )),
-    <span className={SYN_CLASS.var}>{stage.footerLine}</span>,
+    ...(stage.footerLine ? [<span className={SYN_CLASS.var}>{stage.footerLine}</span>] : []),
   ];
 
   const revealed =
@@ -75,6 +75,7 @@ export function PreHardStageView({ lesson, attempts, before, onFinish, next }: S
 
   return (
     <StageLayout
+      lesson={lesson}
       mission={stage.mission}
       examples={stageExamples(lesson)}
       question={step && { text: step.promptFor?.[requiredBranch] ?? step.prompt, counter: `Token ke-${state.history.length + 1}` }}
@@ -90,7 +91,7 @@ export function PreHardStageView({ lesson, attempts, before, onFinish, next }: S
               feedback={feedback}
               onPick={pick}
             />
-            {justUnlocked && !canUndo && <p className="text-xs text-muted-foreground">Mulai sekarang kurung, koma, titik, dan titik koma diketik otomatis.</p>}
+            {justUnlocked && !canUndo && <p className="text-xs text-muted-foreground">Mulai sekarang kurung, koma, titik, dan {stage.lang === 'py' ? 'titik dua' : 'titik koma'} diketik otomatis.</p>}
             {/* aria-disabled, not disabled: undoing the last token must not drop focus to the page. */}
             <Button
               variant="outline"
@@ -107,7 +108,7 @@ export function PreHardStageView({ lesson, attempts, before, onFinish, next }: S
           </>
         ) : (
           <StageDone
-            lessonId={lesson.id}
+            lesson={lesson}
             attempts={attempts}
             before={before}
             results={state.history.filter((h) => !h.auto).map((h) => !state.missed.includes(h.stepId))}

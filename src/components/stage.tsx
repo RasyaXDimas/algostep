@@ -1,19 +1,20 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
-import type { Attempt } from '@/engine/learner';
+import { IntroButton } from '@/components/Intro';
+import type { Log } from '@/engine/learner';
 import { showCall, showValue } from '@/lib/show';
 import { cn } from '@/lib/utils';
 import type { AlgorithmLesson, CodeLinePart, SyntaxKind } from '@/types/curriculum';
 
 /** What a stage reports when it ends. The shell adds lessonId, tier, kind and time. */
-export type StageResult = Pick<Attempt, 'variant' | 'passed' | 'firstTry' | 'total' | 'help'>;
+export type StageResult = Pick<Log[number], 'variant' | 'passed' | 'firstTry' | 'total' | 'help'>;
 
 export interface StageProps {
   lesson: AlgorithmLesson;
   /** Log so far. It grows when the stage finishes, so read it once at mount (useState initializer). */
-  attempts: Attempt[];
+  attempts: Log;
   /** Log from before the stage finished; the same as `attempts` until then. */
-  before: Attempt[];
+  before: Log;
   onFinish: (result: StageResult) => void;
   /** What to do next; show it once the stage has finished. */
   next: ReactNode;
@@ -48,27 +49,30 @@ export function renderMessage(message: string) {
 
 /** First two Hard tests as "call → result". */
 export const stageExamples = (lesson: AlgorithmLesson): string[] =>
-  lesson.tiers.hard.tests.slice(0, 2).map((t) => `${showCall(lesson.fnName, t.args)} → ${showValue(t.expected)}`);
+  lesson.tiers.hard.tests.slice(0, 2).map((t) => `${showCall(lesson.fnName, t.args, lesson.lang)} → ${showValue(t.expected, lesson.lang)}`);
 
 /** Phones show the first line; tapping opens the rest. Desktops, and `always`, show everything. */
-function Mission({ text, examples = [], always, lead }: { text: string; examples?: string[]; always?: boolean; lead?: boolean }) {
+function Mission({ text, examples = [], always, lead, lesson }: { text: string; examples?: string[]; always?: boolean; lead?: boolean; lesson?: AlgorithmLesson }) {
   const [tapped, setTapped] = useState(false);
   const open = always || tapped;
   return (
     // A sideways phone with the keyboard open has room for the editor only.
     <div className="shrink-0 text-sm lg:pb-3 lg:low:pb-2 wide:short:group-has-[.cm-focused]/stage:hidden">
-      {!always && (
-        <button
-          type="button"
-          aria-expanded={tapped}
-          onClick={() => setTapped(!tapped)}
-          className="flex min-h-11 w-full items-center gap-2 text-left text-muted-foreground lg:hidden"
-        >
-          <span className={cn('min-w-0 flex-1', !tapped && cn('line-clamp-1', lead && 'mid:line-clamp-2'))}>{renderMessage(text)}</span>
-          <ChevronDownIcon aria-hidden className={cn('size-4 shrink-0 text-muted-foreground', tapped && 'rotate-180')} />
-        </button>
-      )}
-      <p className={cn('leading-snug lg:leading-relaxed lg:low:leading-snug', !lead && 'text-muted-foreground', always ? 'pt-1 pb-3 lg:py-0' : 'hidden lg:block')}>{renderMessage(text)}</p>
+      <div className="flex items-start gap-2">
+        {!always && (
+          <button
+            type="button"
+            aria-expanded={tapped}
+            onClick={() => setTapped(!tapped)}
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left text-muted-foreground lg:hidden"
+          >
+            <span className={cn('min-w-0 flex-1', !tapped && cn('line-clamp-1', lead && 'mid:line-clamp-2'))}>{renderMessage(text)}</span>
+            <ChevronDownIcon aria-hidden className={cn('size-4 shrink-0 text-muted-foreground', tapped && 'rotate-180')} />
+          </button>
+        )}
+        <p className={cn('min-w-0 flex-1 leading-snug lg:leading-relaxed lg:low:leading-snug', !lead && 'text-muted-foreground', always ? 'pt-1 pb-3 lg:py-0' : 'hidden lg:block')}>{renderMessage(text)}</p>
+        {lesson && <IntroButton lesson={lesson} />}
+      </div>
       {examples.length > 0 && (
         <ul
           aria-label="Contoh"
@@ -109,6 +113,8 @@ function Question({ text, counter, note }: { text: string; counter: string; note
 }
 
 export interface StageLayoutProps {
+  /** Adds the button that explains the problem in pictures. */
+  lesson?: AlgorithmLesson;
   mission: string;
   /** Calls with their result, shown under the mission. */
   examples?: string[];
@@ -132,7 +138,7 @@ export interface StageLayoutProps {
  * One column: question, mission, code, panel. Sideways phones put the panel on the right, and so does the
  * editor on desktops. The page itself never scrolls.
  */
-export function StageLayout({ mission, examples, missionOpen, question, code, fillCode, panel, emptyPanel, bar }: StageLayoutProps) {
+export function StageLayout({ lesson, mission, examples, missionOpen, question, code, fillCode, panel, emptyPanel, bar }: StageLayoutProps) {
   return (
     <main
       className={cn(
@@ -151,7 +157,7 @@ export function StageLayout({ mission, examples, missionOpen, question, code, fi
         )}
       >
         {question && <Question {...question} />}
-        <Mission text={mission} examples={examples} always={missionOpen} lead={!question} />
+        <Mission text={mission} examples={examples} always={missionOpen} lead={!question} lesson={lesson} />
         <div className="flex min-h-0 flex-1 flex-col">{code}</div>
       </div>
       <section

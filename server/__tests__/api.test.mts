@@ -192,12 +192,15 @@ it('accepts every stage of the app and drops malformed entries', async () => {
     attempt(50, { lessonId: '' }), attempt(50, { lessonId: '<b>' }), attempt(50, { variant: 'a b' }), attempt(50, { variant: 'a\n' }),
     attempt(50, { tier: 'toString' }), attempt(50, { kind: 'x' }), attempt(50, { passed: 1 }), attempt(50, { help: 'no' }),
     attempt(50, { firstTry: 5 }), attempt(50, { firstTry: -1 }), attempt(50, { total: 1001 }), attempt(50, { total: '4' }),
-    attempt(-1), attempt(1.5), attempt(Date.now() + 2 * 24 * 60 * 60 * 1000), attempt(50, { at: '50' }),
+    attempt(50, { lang: 'rb' }), attempt(50, { lang: 'js' }), attempt(-1), attempt(1.5), attempt(Date.now() + 2 * 24 * 60 * 60 * 1000), attempt(50, { at: '50' }),
   ];
   const extra = attempt(60, { note: 'not a known field' });
   const answer = await sync(cookie, 'rani', [...bad, ...good, extra]);
   expect(answer).toMatchObject({ status: 200, body: { attempts: [...good, attempt(60)] } });
   expect(answer.body.attempts.at(-1)).toEqual(attempt(60));
+  // Python and TypeScript say so; JavaScript is an entry without a language.
+  const python = attempt(70, { lang: 'py' });
+  expect((await sync(cookie, 'rani', [python])).body.attempts.at(-1)).toEqual(python);
   expect(await sync(cookie, 'rani', 'x')).toMatchObject({ status: 400, body: { error: 'invalid' } });
 });
 

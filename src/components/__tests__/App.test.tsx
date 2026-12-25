@@ -7,7 +7,7 @@ import type { StageProps } from '@/components/stage';
 import { lessonState, type Attempt } from '@/engine/learner';
 import { href, parseRoute } from '@/hooks/useRoute';
 import { logKey, saveAccount } from '@/store/attempts';
-import type { TierKey } from '@/types/curriculum';
+import type { Lang, TierKey } from '@/types/curriculum';
 
 let fail = false;
 let low = false;
@@ -34,7 +34,7 @@ vi.mock('@/components/PreHardStageView', () => ({ PreHardStageView: (p: StagePro
 // Shows the real finished-stage headline, so the test sees everything that names the score.
 vi.mock('@/components/ReadStageView', async () => {
   const { StageDone } = await vi.importActual<typeof import('@/components/GuidedStageView')>('@/components/GuidedStageView');
-  return { ReadStageView: (p: StageProps) => <Stage {...p} headline={<StageDone lessonId={p.lesson.id} attempts={p.attempts} before={p.before} results={[true]} />} /> };
+  return { ReadStageView: (p: StageProps) => <Stage {...p} headline={<StageDone lesson={p.lesson} attempts={p.attempts} before={p.before} results={[true]} />} /> };
 });
 vi.mock('@/components/TestStageView', () => ({ TestStageView: (p: StageProps) => <Stage {...p} /> }));
 vi.mock('@/components/ChangeStageView', () => ({ ChangeStageView: (p: StageProps) => <Stage {...p} /> }));
@@ -46,7 +46,7 @@ vi.mock('@/data/lessons', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/data/lessons')>();
   return {
     ...real,
-    loadLesson: (id: string) => (id === 'climbing-stairs' ? Promise.reject(new Error('offline')) : real.loadLesson(id)),
+    loadLesson: (id: string, lang: Lang) => (id === 'climbing-stairs' ? Promise.reject(new Error('offline')) : real.loadLesson(id, lang)),
   };
 });
 
@@ -61,6 +61,8 @@ const open = (hash: string) => {
   location.hash = hash;
   return render(<App />);
 };
+/** Leaves the explanation in front of a new problem. */
+const skipIntro = async () => fireEvent.click(await screen.findByRole('button', { name: 'Lewati' }));
 
 // Signed in; the server never answers.
 const LOG = logKey('rasya');
@@ -78,10 +80,11 @@ afterEach(() => {
 });
 
 test('parseRoute accepts known addresses and sends everything else home', () => {
-  expect(parseRoute('#/sum-to-n/easy')).toEqual({ screen: 'lesson', lessonId: 'sum-to-n', tier: 'easy', problemId: 'main' });
+  expect(parseRoute('#/sum-to-n/easy')).toEqual({ screen: 'lesson', lang: 'js', lessonId: 'sum-to-n', tier: 'easy', problemId: 'main' });
+  expect(parseRoute('#/py/fizzbuzz/read')).toMatchObject({ lang: 'py', lessonId: 'fizzbuzz', tier: 'read' });
   expect(parseRoute('#/two-sum/hard/k-diff-pair')).toMatchObject({ tier: 'hard', problemId: 'k-diff-pair' });
   expect(parseRoute('#/two-sum/ulasan')).toMatchObject({ tier: 'ulasan' });
-  for (const bad of ['', '#', '#/', '#/nope/easy', '#/two-sum', '#/two-sum/nope', '#/two-sum/easy/x', '#/two-sum/hard/', '#/two-sum/hard/a/b', 'two-sum/easy']) {
+  for (const bad of ['', '#', '#/', '#/py', '#/py/two-sum/easy', '#/rb/fizzbuzz/easy', '#/nope/easy', '#/two-sum', '#/two-sum/nope', '#/two-sum/easy/x', '#/two-sum/hard/', '#/two-sum/hard/a/b', 'two-sum/easy']) {
     expect(parseRoute(bad)).toEqual({ screen: 'home' });
   }
   expect(parseRoute('#/fizzbuzz/change')).toMatchObject({ lessonId: 'fizzbuzz', tier: 'change' });
@@ -149,6 +152,7 @@ test('the open chapter is that of the lesson to go on with, and progress from el
 
 test('a finished stage stays on screen, is saved and offers the next tier', async () => {
   await act(async () => void open('#/two-sum/easy'));
+  await skipIntro();
   fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
   expect(screen.getByRole('link', { name: 'Lanjut: Advanced' }).getAttribute('href')).toBe('#/two-sum/advanced');
   expect(screen.getByRole('status').textContent).toBe('Semua benar di percobaan pertama, jadi Medium dilewati.');
@@ -158,6 +162,7 @@ test('a finished stage stays on screen, is saved and offers the next tier', asyn
 
 test('a lesson with practice leads from Baca to Easy and counts nine stages', async () => {
   await act(async () => void open('#/fizzbuzz/read'));
+  await skipIntro();
   fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
   expect(screen.getAllByText(/benar di percobaan pertama/)).toHaveLength(1);
   expect(screen.queryByRole('status')).toBeNull();
@@ -238,6 +243,41 @@ test('mastery reached through a review is announced', async () => {
   await act(async () => void open('#/two-sum/hard/contains-duplicate'));
   fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
   expect(screen.getByRole('status').textContent).toContain('Dikuasai: Hard lulus tanpa bantuan.');
+});
+
+test('a new problem is explained with pictures first, and only once', async () => {
+  await act(async () => void open('#/valid-parentheses/read'));
+  expect(await screen.findByRole('heading', { name: 'Soalnya begini' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'selesaikan' })).toBeNull();
+  while (screen.queryByRole('button', { name: 'Lanjut' })) fireEvent.click(screen.getByRole('button', { name: 'Lanjut' }));
+  expect(screen.getByText(/Jawabannya/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Mulai mengerjakan' }));
+  expect(screen.getByRole('button', { name: 'selesaikan' })).toBeTruthy();
+
+  await act(async () => void (location.hash = '#/valid-parentheses/easy'));
+  expect(await screen.findByRole('button', { name: 'selesaikan' })).toBeTruthy();
+  expect(screen.queryByText('Soalnya begini')).toBeNull();
+});
+
+test('each language has its own lessons and progress', async () => {
+  localStorage.setItem(LOG, JSON.stringify([attempt('fizzbuzz', 'hard', Date.now() - 10 * DAY), attempt('sum-to-n', 'hard', Date.now())]));
+  open('#/');
+  fireEvent.click(screen.getByRole('button', { name: 'Python' }));
+  expect(screen.getByRole('link', { name: /Kurung/ }).getAttribute('href')).toBe('#/py/valid-parentheses/read');
+  expect(screen.queryByRole('link', { name: /Akumulasi/ })).toBeNull();
+  // The review that is due in JavaScript stays one tap away.
+  expect(screen.getByRole('button', { name: '1 ulasan menunggu di JavaScript' })).toBeTruthy();
+
+  // FizzBuzz is known, so Python starts further up and without the pictures.
+  await act(async () => void (location.hash = '#/py/fizzbuzz/medium'));
+  fireEvent.click(await screen.findByRole('button', { name: 'selesaikan' }));
+  const log: Attempt[] = JSON.parse(localStorage.getItem(LOG)!);
+  expect(log.at(-1)).toMatchObject({ lessonId: 'fizzbuzz', tier: 'medium', lang: 'py' });
+  expect(screen.getAllByRole('link', { name: /Lanjut/ })[0].getAttribute('href')).toMatch(/^#\/py\/fizzbuzz\//);
+
+  await act(async () => void (location.hash = '#/'));
+  fireEvent.click(await screen.findByRole('button', { name: 'JavaScript' }));
+  expect(screen.getByRole('link', { name: 'Ulas sekarang' }).getAttribute('href')).toBe('#/fizzbuzz/ulasan');
 });
 
 test('a lesson that cannot load says so instead of spinning', async () => {

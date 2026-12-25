@@ -1,4 +1,5 @@
-import type { TraceFrame } from '../types/curriculum';
+import { showValue } from '../lib/show';
+import type { Lang, TraceFrame } from '../types/curriculum';
 
 export interface TraceQuestion {
   /** The question is asked before this frame is shown. */
@@ -13,14 +14,16 @@ const MAX_QUESTIONS = 3;
 const NOT_YET = '-';
 
 /** An empty string needs quotes, otherwise there is nothing to see. */
-export const shownValue = (value: string | number | boolean) => (value === '' ? '""' : String(value));
+export const shownValue = (value: string | number | boolean, lang?: Lang) =>
+  value === '' || typeof value === 'boolean' ? showValue(value, lang) : String(value);
 
 /** "Setelah i = 2, berapa nilai i?" answers itself. */
 const givesAway = (stepLabel: string, variable: string, value: string | number | boolean) =>
   stepLabel.split(/[\s=]+/).includes(variable) && stepLabel.includes(String(value));
 
 /** Picks up to three steps where a value changes and asks for the new value. Wrong options come from the same trace. */
-export function traceQuestions(frames: TraceFrame[]): TraceQuestion[] {
+export function traceQuestions(frames: TraceFrame[], lang?: Lang): TraceQuestion[] {
+  const shown = (value: string | number | boolean) => shownValue(value, lang);
   const candidates = frames.flatMap((frame, i): TraceQuestion[] => {
     if (i === 0) return [];
     // The last changing variable is usually the result, which is the interesting one.
@@ -28,11 +31,11 @@ export function traceQuestions(frames: TraceFrame[]): TraceQuestion[] {
       const before = frames[i - 1].variables[variable];
       if (before === undefined || before === value || value === NOT_YET) continue;
       if (givesAway(frame.stepLabel, variable, value)) continue;
-      const seen = [before, ...frames.map((f) => f.variables[variable])].filter((v) => v !== undefined && v !== NOT_YET).map(shownValue);
-      const wrong = [...new Set(seen)].filter((v) => v !== shownValue(value)).slice(0, 2);
+      const seen = [before, ...frames.map((f) => f.variables[variable])].filter((v) => v !== undefined && v !== NOT_YET).map(shown);
+      const wrong = [...new Set(seen)].filter((v) => v !== shown(value)).slice(0, 2);
       if (wrong.length < 2) continue;
-      const options = [shownValue(value), ...wrong].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-      return [{ frame: i, variable, answer: shownValue(value), options }];
+      const options = [shown(value), ...wrong].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      return [{ frame: i, variable, answer: shown(value), options }];
     }
     return [];
   });

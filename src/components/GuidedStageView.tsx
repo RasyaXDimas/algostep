@@ -4,23 +4,23 @@ import { CodePanel, focusOnMount, stageExamples, StageLayout, SYN_CLASS, type St
 import { StageProgress } from '@/components/StageProgress';
 import { TraceQuiz } from '@/components/TraceQuiz';
 import { buildOptions, createGuidedState, guidedScore, isRevealed, submitGuidedChoice } from '@/engine/guidedEngine';
-import { lessonState, timesPlayed, type Attempt } from '@/engine/learner';
+import { lessonState, timesPlayed, type Log } from '@/engine/learner';
 import { pickVariant, versions } from '@/engine/shapes';
 import { cn } from '@/lib/utils';
-import { guidedVariants, TIER_CONFIG, TIER_ORDER, type GuidedTierKey, type TraceFrame } from '@/types/curriculum';
+import { guidedVariants, TIER_CONFIG, TIER_ORDER, type AlgorithmLesson, type GuidedTierKey, type TraceFrame } from '@/types/curriculum';
 
 interface StageDoneProps {
-  lessonId: string;
+  lesson: Pick<AlgorithmLesson, 'id' | 'lang'>;
   /** Log including the stage that just ended. */
-  attempts: Attempt[];
-  before: Attempt[];
+  attempts: Log;
+  before: Log;
   /** Per question: right on the first try. */
   results: boolean[];
   frames?: TraceFrame[];
 }
 
 /** Panel of a finished stage: the score, and the stairs with the step up if there was one. */
-export function StageDone({ lessonId, attempts, before, results, frames }: StageDoneProps): ReactNode {
+export function StageDone({ lesson: { id: lessonId, lang }, attempts, before, results, frames }: StageDoneProps): ReactNode {
   const firstTry = results.filter(Boolean).length;
   const now = lessonState(attempts, lessonId);
   const open = now.reviewDue === null ? now.tier : undefined;
@@ -47,7 +47,7 @@ export function StageDone({ lessonId, attempts, before, results, frames }: Stage
       {frames && (
         <>
           <h3 className="shrink-0 border-t pt-3 text-sm font-medium">Latihan tambahan: ikuti jalannya kode</h3>
-          <TraceQuiz frames={frames} />
+          <TraceQuiz lang={lang} frames={frames} />
         </>
       )}
     </>
@@ -112,6 +112,7 @@ export function GuidedStageView({ lesson, tier, attempts, before, onFinish, next
 
   return (
     <StageLayout
+      lesson={lesson}
       mission={stage.mission}
       examples={stageExamples(lesson)}
       question={blank && { text: blank.question, counter: `${state.retry ? 'Ulangan · ' : ''}${number} dari ${asked}` }}
@@ -128,7 +129,7 @@ export function GuidedStageView({ lesson, tier, attempts, before, onFinish, next
           />
         ) : (
           <StageDone
-            lessonId={lesson.id}
+            lesson={lesson}
             attempts={attempts}
             before={before}
             results={stage.blanks.map((_, i) => !state.missed.includes(i))}

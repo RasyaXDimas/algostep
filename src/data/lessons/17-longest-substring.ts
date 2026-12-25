@@ -397,8 +397,8 @@ const lesson: AlgorithmLesson = {
         }),
         slot('`kiri` hanya boleh maju. Pilih yang mana?', 'max', {
           min: '`kiri` jadi tidak pernah maju dari `0`.',
-          abs: '`Math.abs(kiri, …)` hanya mengembalikan `kiri`.',
-          floor: '`Math.floor` hanya membulatkan `kiri`.',
+          abs: '`Math.abs` membuang tanda minus dari satu angka, tidak memilih di antara dua.',
+          floor: '`Math.floor` membulatkan satu angka, tidak memilih di antara dua.',
         }),
         slot('Method untuk menyimpan posisi huruf?', 'set', {
           add: '`add` milik `Set`.',
@@ -560,13 +560,14 @@ const lesson: AlgorithmLesson = {
           },
         ],
         lineHints: {
+          5: 'Semua huruf tetap perlu dilihat satu per satu.',
           10: 'Huruf tetap perlu dimasukkan supaya huruf kembar ketahuan.',
-          11: 'Panjang potongan terpanjang masih dibutuhkan. Yang berubah: jawaban di akhir.',
         },
         alsoOk: {
           6: 'Bisa juga berhenti begitu ada huruf kembar. Tapi ada cara yang cukup mengganti satu baris.',
           7: 'Bisa juga berhenti begitu ada huruf kembar. Tapi ada cara yang cukup mengganti satu baris.',
           8: 'Bisa juga berhenti begitu ada huruf kembar. Tapi ada cara yang cukup mengganti satu baris.',
+          11: 'Bisa juga berhenti begitu ada huruf kembar. Tapi ada cara yang cukup mengganti satu baris.',
         },
         missed: 'Coba `"abc"` dan `"abca"`. Jawabannya harus `true` dan `false`.',
         why: 'Semua huruf berbeda berarti potongan terpanjangnya sepanjang teks itu sendiri.',
@@ -593,7 +594,7 @@ const lesson: AlgorithmLesson = {
       ],
       hiddenTests: [
         { label: '[1, 1, 7, 7], target 14', args: [[1, 1, 7, 7], 14], expected: 2 },
-        { label: 'Array kosong', args: [[], 3], expected: 0 },
+        { label: 'Kosong', args: [[], 3], expected: 0 },
         { label: '[7], target 8', args: [[7], 8], expected: 0 },
       ],
       approaches: [

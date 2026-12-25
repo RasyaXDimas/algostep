@@ -1,4 +1,4 @@
-import { TIER_CONFIG, WRITE_TIERS, type SkillKey, type TierKey, type WriteTierKey } from '../types/curriculum';
+import { TIER_CONFIG, WRITE_TIERS, type Lang, type SkillKey, type TierKey, type WriteTierKey } from '../types/curriculum';
 import { hasPractice } from '../data/lessons';
 
 /** One finished (or given up) stage. The whole ladder is computed from the list of these. */
@@ -17,6 +17,24 @@ export interface Attempt {
   help: boolean;
   /** Date.now(); 0 = unknown (imported from v1). */
   at: number;
+  /** Absent = JavaScript. */
+  lang?: Exclude<Lang, 'js'>;
+}
+
+/** The entries of one language, plus what matters here from the others. */
+export type Log = Attempt[] & {
+  /** Lessons whose Hard was passed in another language: only the syntax is new. */
+  known?: ReadonlySet<string>;
+  /** There are entries in another language. */
+  others?: boolean;
+};
+
+export function attemptsIn(all: Attempt[], lang: Lang): Log {
+  const others = all.filter((a) => (a.lang ?? 'js') !== lang);
+  return Object.assign(
+    all.filter((a) => (a.lang ?? 'js') === lang),
+    { known: new Set(others.filter((a) => a.tier === 'hard' && a.passed).map((a) => a.lessonId)), others: others.length > 0 },
+  );
 }
 
 /** Tuning knobs. Only the ideas come from research; see docs/PLAN-V2.md for where each value comes from. */
@@ -55,10 +73,11 @@ export interface LessonState {
   reviewDue: number | null;
 }
 
-export function lessonState(attempts: Attempt[], lessonId: string): LessonState {
+export function lessonState(attempts: Log, lessonId: string): LessonState {
   const log = attempts.filter((a) => a.lessonId === lessonId);
-  let pos = 0;
-  let peak = 0;
+  const known = attempts.known?.has(lessonId) ?? false;
+  let pos = known ? 1 : 0;
+  let peak = pos;
   let lowsInRow = 0;
   let lowsSincePeak = 0;
   let stuck = 0;
@@ -131,8 +150,8 @@ export function lessonState(attempts: Attempt[], lessonId: string): LessonState 
   let tier: TierKey = ladder;
   if (box < 0 && hasPractice(lessonId)) {
     const todo = (key: TierKey) => !log.some((a) => a.tier === key);
-    if (ladder === 'easy' && todo('read')) tier = 'read';
-    else if (ladder === 'prehard' || ladder === 'hard') tier = (['test', 'change'] as const).find(todo) ?? ladder;
+    if ((ladder === 'easy' || (known && ladder === 'medium')) && todo('read')) tier = 'read';
+    else if (!known && (ladder === 'prehard' || ladder === 'hard')) tier = (['test', 'change'] as const).find(todo) ?? ladder;
   }
 
   return {
@@ -152,7 +171,7 @@ export type NextStep =
   | { type: 'rest'; until: number };
 
 /** Lessons whose review is due, oldest first, capped by what is left of today's allowance. */
-export function dueReviews(attempts: Attempt[], lessonIds: string[], now: number): string[] {
+export function dueReviews(attempts: Log, lessonIds: string[], now: number): string[] {
   const doneToday = attempts.filter((a) => a.kind === 'review' && sameDay(a.at, now)).length;
   return lessonIds
     .map((id) => ({ id, due: lessonState(attempts, id).reviewDue }))
@@ -163,7 +182,7 @@ export function dueReviews(attempts: Attempt[], lessonIds: string[], now: number
 }
 
 /** What to do now. Always a suggestion: every tier stays open. */
-export function nextStep(attempts: Attempt[], lessonIds: string[], now: number): NextStep {
+export function nextStep(attempts: Log, lessonIds: string[], now: number): NextStep {
   const [review] = dueReviews(attempts, lessonIds, now);
   if (review) return { type: 'review', lessonId: review };
 

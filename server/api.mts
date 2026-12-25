@@ -142,7 +142,7 @@ function readPassword(value: unknown): string {
 /** The known fields of a valid `Attempt` (src/engine/learner.ts) with its `attemptKey`; null when malformed. */
 function readAttempt(value: unknown): { key: string; at: number; body: string } | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { lessonId, tier, variant, kind, passed, firstTry, total, help, at } = value as Record<string, unknown>;
+  const { lessonId, tier, variant, kind, passed, firstTry, total, help, at, lang } = value as Record<string, unknown>;
   const valid =
     typeof lessonId === 'string' && ID.test(lessonId) &&
     TIERS.has(tier) &&
@@ -152,12 +152,14 @@ function readAttempt(value: unknown): { key: string; at: number; body: string } 
     // Not only whole numbers: imports from v1 hold percentages.
     typeof firstTry === 'number' && typeof total === 'number' && firstTry >= 0 && firstTry <= total && total <= 1000 &&
     typeof help === 'boolean' &&
+    // Absent = JavaScript.
+    (lang === undefined || lang === 'py' || lang === 'ts') &&
     typeof at === 'number' && Number.isInteger(at) && at >= 0 && at <= Date.now() + DAY;
   if (!valid) return null;
   return {
     key: `${at}|${lessonId}|${tier}|${variant}|${kind}`,
     at,
-    body: JSON.stringify({ lessonId, tier, variant, kind, passed, firstTry, total, help, at }),
+    body: JSON.stringify({ lessonId, tier, variant, kind, passed, firstTry, total, help, at, lang }),
   };
 }
 

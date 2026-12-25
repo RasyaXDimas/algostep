@@ -1,4 +1,4 @@
-import { TIER_ORDER, WRITE_TIERS, type AlgorithmLesson, type LessonMeta, type TierKey } from '../../types/curriculum';
+import { TIER_ORDER, WRITE_TIERS, type AlgorithmLesson, type Intro, type Lang, type LessonMeta, type TierKey } from '../../types/curriculum';
 
 export const CHAPTERS: Record<LessonMeta['chapter'], string> = {
   1: 'Dasar Algoritma',
@@ -6,7 +6,10 @@ export const CHAPTERS: Record<LessonMeta['chapter'], string> = {
   3: 'Pola Lanjutan LeetCode',
 };
 
-/** Learning order. Each id has a body in `<NN>-<id>.ts` (default export), loaded on demand. */
+/**
+ * Learning order. Each id has a body in `<NN>-<id>.ts` (default export), loaded on demand, and one more in `py/` and
+ * `ts/` for each entry of `langs`. The explanation in pictures is in `intros.ts`.
+ */
 export const LESSONS: LessonMeta[] = [
   { id: 'sum-to-n', chapter: 1, title: 'Akumulasi 1..N', pattern: 'Akumulator', goal: 'Jumlahkan angka 1 sampai n' },
   { id: 'find-max', chapter: 1, title: 'Cari Nilai Maksimum', pattern: 'Scan array', goal: 'Cari angka paling besar di daftar' },
@@ -14,25 +17,27 @@ export const LESSONS: LessonMeta[] = [
   { id: 'reverse-string', chapter: 1, title: 'Balikkan String', pattern: 'Iterasi mundur', goal: 'Balik urutan huruf dalam sebuah teks' },
   { id: 'linear-search', chapter: 1, title: 'Pencarian Linear', pattern: 'Pencarian', goal: 'Cari posisi sebuah angka di daftar' },
   { id: 'palindrome', chapter: 1, title: 'Cek Palindrom', pattern: 'Two pointers', goal: 'Cek apakah teks sama jika dibaca terbalik' },
-  { id: 'fizzbuzz', chapter: 1, title: 'FizzBuzz Klasik', pattern: 'Urutan kondisi', goal: 'Ganti kelipatan 3 dan 5 dengan kata', practice: true },
+  { id: 'fizzbuzz', chapter: 1, title: 'FizzBuzz Klasik', pattern: 'Urutan kondisi', goal: 'Ganti kelipatan 3 dan 5 dengan kata', practice: true, langs: ['py', 'ts'] },
   { id: 'remove-duplicates', chapter: 1, title: 'Hapus Duplikat Array', pattern: 'Keanggotaan', goal: 'Sisakan satu saja dari isi yang kembar' },
 
   { id: 'two-sum', chapter: 2, title: 'Dua Angka Sejumlah Target', pattern: 'Hash map', leetcode: { number: 1, slug: 'two-sum' }, goal: 'Cari dua angka yang jumlahnya sesuai target' },
   { id: 'valid-anagram', chapter: 2, title: 'Cek Anagram', pattern: 'Hitung frekuensi', leetcode: { number: 242, slug: 'valid-anagram' }, goal: 'Cek apakah dua kata tersusun dari huruf yang sama' },
-  { id: 'valid-parentheses', chapter: 2, title: 'Kurung Seimbang', pattern: 'Stack', leetcode: { number: 20, slug: 'valid-parentheses' }, goal: 'Cek apakah semua kurung berpasangan benar', practice: true },
+  { id: 'valid-parentheses', chapter: 2, title: 'Kurung Seimbang', pattern: 'Stack', leetcode: { number: 20, slug: 'valid-parentheses' }, goal: 'Cek apakah semua kurung berpasangan benar', practice: true, langs: ['py', 'ts'] },
   { id: 'binary-search', chapter: 2, title: 'Pencarian Biner', pattern: 'Binary search', leetcode: { number: 704, slug: 'binary-search' }, goal: 'Cari angka dengan cepat di daftar urut' },
   { id: 'move-zeroes', chapter: 2, title: 'Geser Nol ke Belakang', pattern: 'Pointer tulis', leetcode: { number: 283, slug: 'move-zeroes' }, goal: 'Pindahkan semua angka nol ke belakang' },
   { id: 'best-time-stock', chapter: 2, title: 'Untung Jual Beli Terbesar', pattern: 'Greedy', leetcode: { number: 121, slug: 'best-time-to-buy-and-sell-stock' }, goal: 'Cari untung terbesar dari sekali jual beli' },
 
   { id: 'max-subarray', chapter: 3, title: 'Jumlah Subarray Terbesar', pattern: 'Kadane', leetcode: { number: 53, slug: 'maximum-subarray' }, goal: 'Cari jumlah terbesar angka yang bersebelahan' },
   { id: 'climbing-stairs', chapter: 3, title: 'Cara Naik Tangga', pattern: 'Dynamic programming', leetcode: { number: 70, slug: 'climbing-stairs' }, goal: 'Hitung banyaknya cara menaiki tangga' },
-  { id: 'longest-substring', chapter: 3, title: 'Substring Tanpa Huruf Kembar', pattern: 'Sliding window', leetcode: { number: 3, slug: 'longest-substring-without-repeating-characters' }, goal: 'Cari potongan terpanjang tanpa huruf kembar', practice: true },
+  { id: 'longest-substring', chapter: 3, title: 'Substring Tanpa Huruf Kembar', pattern: 'Sliding window', leetcode: { number: 3, slug: 'longest-substring-without-repeating-characters' }, goal: 'Cari potongan terpanjang tanpa huruf kembar', practice: true, langs: ['py', 'ts'] },
   { id: 'merge-sorted', chapter: 3, title: 'Gabung Dua Array Terurut', pattern: 'Merge', leetcode: { number: 88, slug: 'merge-sorted-array' }, goal: 'Satukan dua daftar urut jadi satu' },
   { id: 'product-except-self', chapter: 3, title: 'Hasil Kali Selain Diri Sendiri', pattern: 'Prefix & suffix', leetcode: { number: 238, slug: 'product-of-array-except-self' }, goal: 'Tiap posisi: kalikan semua angka lainnya' },
   { id: 'number-of-islands', chapter: 3, title: 'Hitung Pulau', pattern: 'DFS di grid', leetcode: { number: 200, slug: 'number-of-islands' }, goal: 'Hitung jumlah pulau pada sebuah peta' },
 ];
 
-export const LESSON_IDS = LESSONS.map((l) => l.id);
+/** The lessons that exist in a language. */
+export const lessonsIn = (lang: Lang): LessonMeta[] => LESSONS.filter((l) => lang === 'js' || l.langs?.includes(lang));
+export const lessonIds = (lang: Lang): string[] => lessonsIn(lang).map((l) => l.id);
 export const metaOf = (id: string): LessonMeta => LESSONS.find((l) => l.id === id)!;
 export const titleOf = (id: string): string => metaOf(id).title;
 
@@ -41,18 +46,25 @@ export const hasPractice = (id: string): boolean => LESSONS.some((l) => l.id ===
 /** The stages a lesson has, in learning order. */
 export const tiersOf = (id: string): TierKey[] => (hasPractice(id) ? TIER_ORDER : WRITE_TIERS);
 
-const files = import.meta.glob<AlgorithmLesson>('./[0-9]*.ts', { import: 'default' });
+const files = import.meta.glob<AlgorithmLesson>(['./[0-9]*.ts', './{py,ts}/[0-9]*.ts'], { import: 'default' });
 const cache = new Map<string, Promise<AlgorithmLesson>>();
 
-/** Same promise for the same id, so it can be passed to React's `use()`. */
-export function loadLesson(id: string): Promise<AlgorithmLesson> {
-  let lesson = cache.get(id);
+async function load(id: string, lang: Lang): Promise<AlgorithmLesson> {
+  const path = Object.keys(files).find((p) => p.replace(/\d+-/, '') === `./${lang === 'js' ? '' : `${lang}/`}${id}.ts`);
+  if (!path) throw new Error(`Soal "${id}" tidak ditemukan`);
+  const [lesson, { INTROS }] = await Promise.all([files[path](), import('../intros')]);
+  return { ...lesson, lang, intro: (INTROS as Record<string, Intro | undefined>)[id] };
+}
+
+/** Same promise for the same lesson, so it can be passed to React's `use()`. */
+export function loadLesson(id: string, lang: Lang = 'js'): Promise<AlgorithmLesson> {
+  const key = `${lang}/${id}`;
+  let lesson = cache.get(key);
   if (!lesson) {
-    const path = Object.keys(files).find((p) => p.replace(/^\.\/\d+-/, '') === `${id}.ts`);
-    lesson = path ? files[path]() : Promise.reject(new Error(`Soal "${id}" tidak ditemukan`));
+    lesson = load(id, lang);
     // A failed download must be retryable.
-    lesson.catch(() => cache.delete(id));
-    cache.set(id, lesson);
+    lesson.catch(() => cache.delete(key));
+    cache.set(key, lesson);
   }
   return lesson;
 }

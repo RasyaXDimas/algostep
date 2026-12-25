@@ -4,16 +4,34 @@ import { SkillIcon } from '@/components/SkillIcon';
 import { StageProgress } from '@/components/StageProgress';
 import { ThemeButton } from '@/components/ThemeButton';
 import { buttonVariants } from '@/components/ui/button';
-import { LESSON_IDS, metaOf, titleOf } from '@/data/lessons';
-import { dueReviews, nextStep, skillScores, type Attempt } from '@/engine/learner';
-import { ACCOUNT_HREF, href } from '@/hooks/useRoute';
+import { lessonIds, metaOf, titleOf } from '@/data/lessons';
+import { attemptsIn, dueReviews, nextStep, skillScores, type Attempt, type Log } from '@/engine/learner';
+import { ACCOUNT_HREF, chooseLang, href } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
-import { SKILLS, TIER_CONFIG, type SkillKey } from '@/types/curriculum';
+import { LANGS, SKILLS, TIER_CONFIG, type Lang, type SkillKey } from '@/types/curriculum';
 
 const longDate = (at: number) => new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(at);
 
-function Continue({ attempts, now }: { attempts: Attempt[]; now: number }) {
-  const step = nextStep(attempts, LESSON_IDS, now);
+function LangSwitch({ lang }: { lang: Lang }) {
+  return (
+    <div role="group" aria-label="Bahasa pemrograman" className="flex rounded-lg bg-muted p-0.5">
+      {(Object.keys(LANGS) as Lang[]).map((key) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={key === lang}
+          onClick={() => chooseLang(key)}
+          className="min-h-11 flex-1 rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs"
+        >
+          {LANGS[key]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Continue({ attempts, now, lang }: { attempts: Log; now: number; lang: Lang }) {
+  const step = nextStep(attempts, lessonIds(lang), now);
   const card = 'flex flex-col gap-3 rounded-xl border bg-card p-4';
 
   if (step.type === 'rest') {
@@ -54,7 +72,7 @@ function Continue({ attempts, now }: { attempts: Attempt[]; now: number }) {
 }
 
 /** Before the first attempt: what the four skills ask. Afterwards: how each one is going. */
-function Skills({ attempts }: { attempts: Attempt[] }) {
+function Skills({ attempts }: { attempts: Log }) {
   const skills = Object.keys(SKILLS) as SkillKey[];
   if (attempts.length === 0) {
     return (
@@ -96,15 +114,23 @@ function Skills({ attempts }: { attempts: Attempt[] }) {
 }
 
 export interface HomeScreenProps {
-  attempts: Attempt[];
+  /** The log of `lang`. */
+  attempts: Log;
+  /** The log of every language. */
+  all: Attempt[];
+  lang: Lang;
   /** Signed-in user name. */
   account: string;
 }
 
-export function HomeScreen({ attempts, account }: HomeScreenProps) {
+export function HomeScreen({ attempts, all, lang, account }: HomeScreenProps) {
   const now = Date.now();
   // The first due review is already on the card above.
-  const otherReviews = dueReviews(attempts, LESSON_IDS, now).slice(1);
+  const otherReviews = dueReviews(attempts, lessonIds(lang), now).slice(1);
+  const elsewhere = (Object.keys(LANGS) as Lang[])
+    .filter((key) => key !== lang)
+    .map((key) => ({ key, due: dueReviews(attemptsIn(all, key), lessonIds(key), now).length }))
+    .filter(({ due }) => due > 0);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4 pt-2 lg:gap-6 lg:p-8 lg:pt-6">
@@ -124,7 +150,22 @@ export function HomeScreen({ attempts, account }: HomeScreenProps) {
       </header>
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-12">
         <div className="flex flex-col gap-5 lg:sticky lg:top-6">
-          <Continue attempts={attempts} now={now} />
+          <LangSwitch lang={lang} />
+          <Continue attempts={attempts} now={now} lang={lang} />
+          {elsewhere.map(({ key, due }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => chooseLang(key)}
+              className="-my-2 flex min-h-11 items-center gap-3 rounded-lg px-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <RotateCcwIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1">
+                {due} ulasan menunggu di {LANGS[key]}
+              </span>
+              <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+          ))}
           {otherReviews.length > 0 && (
             <section aria-labelledby="ulasan">
               <h2 id="ulasan" className="px-1 pb-1 text-sm font-medium">
@@ -148,7 +189,7 @@ export function HomeScreen({ attempts, account }: HomeScreenProps) {
           )}
           <Skills attempts={attempts} />
         </div>
-        <LessonList attempts={attempts} />
+        <LessonList key={lang} attempts={attempts} lang={lang} />
       </div>
     </main>
   );

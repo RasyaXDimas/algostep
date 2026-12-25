@@ -9,9 +9,10 @@ export function WorkedExample({ lesson, onStart }: { lesson: AlgorithmLesson; on
   const sample = samples.find((s) => s.expectPass)!;
   return (
     <StageLayout
+      lesson={lesson}
       mission={mission}
       examples={stageExamples(lesson)}
-      code={<CodePanel lines={plainLines(codeLines(sample.code))} />}
+      code={<CodePanel lines={plainLines(codeLines(sample.code, lesson.lang))} />}
       panel={
         <>
           <p className="text-sm leading-relaxed">{renderMessage(hints[0])}</p>

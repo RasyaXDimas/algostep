@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LESSON_IDS, loadLesson } from '../../data/lessons';
+import { loadLesson } from '../../data/lessons';
+import { CASES } from '../../data/lessons/__tests__/languages';
 import lesson from '../../data/lessons/09-two-sum';
 import type { AlgorithmLesson, TierKey } from '../../types/curriculum';
 import type { Attempt } from '../learner';
@@ -78,8 +79,8 @@ describe('pickVariant', () => {
   });
 });
 
-it.each(LESSON_IDS)('%s: no two neighbouring stages show the same code', async (id) => {
-  const lesson = await loadLesson(id);
+it.each(CASES)('%s %s: no two neighbouring stages show the same code', async (id, lang) => {
+  const lesson = await loadLesson(id, lang);
   const ladders: Shaped[][] = [
     ['easy', 'medium', 'advanced', 'challenge', 'prehard', 'prehard'],
     ['easy', 'advanced', 'prehard'],

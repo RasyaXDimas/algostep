@@ -1,18 +1,21 @@
-import { classifyToken } from '../../engine/atomicEngine';
-import type { AtomicStep, CodeLinePart, GuidedBlank, GuidedStage } from '../../types/curriculum';
+import { classifyToken, OUT } from '../../engine/atomicEngine';
+import type { AtomicStep, CodeLinePart, GuidedBlank, GuidedStage, Lang } from '../../types/curriculum';
 
 /**
  * Turns plain code into highlighted lines. `{{0}}`, `{{1}}`… mark the blanks.
  * codeLines(`function f(n) {\n  let total = {{0}};\n}`)
  */
-export function codeLines(template: string): CodeLinePart[][] {
-  const TOKEN = /\{\{(\d+)\}\}|\/\/.*|'[^']*'|"[^"]*"|\d+|[A-Za-z_$][\w$]*|\s+|[(){}[\];,.:]|[^\s\w(){}[\];,.:'"]+/g;
+export function codeLines(template: string, lang: Lang = 'js'): CodeLinePart[][] {
+  // The first part differs: `//` divides in Python.
+  const TOKEN = lang === 'py'
+    ? /\{\{(\d+)\}\}|#.*|'[^']*'|"[^"]*"|\d+|[A-Za-z_$][\w$]*|\s+|[(){}[\];,.:]|[^\s\w(){}[\];,.:'"]+/g
+    : /\{\{(\d+)\}\}|\/\/.*|'[^']*'|"[^"]*"|\d+|[A-Za-z_$][\w$]*|\s+|[(){}[\];,.:]|[^\s\w(){}[\];,.:'"]+/g;
   return template.split('\n').map((line) =>
     [...line.matchAll(TOKEN)].map((m): CodeLinePart => {
       if (m[1] !== undefined) return { kind: 'blank', blankIndex: Number(m[1]) };
       const text = m[0];
       const callee = /^[A-Za-z_$]/.test(text) && line[m.index + text.length] === '(';
-      const syn = text.startsWith('//') ? 'cm' : classifyToken(text);
+      const syn = text.startsWith(lang === 'py' ? '#' : '//') ? 'cm' : classifyToken(text, lang);
       return { kind: 'code', syn: callee && syn === 'var' ? 'fn' : syn, text };
     }),
   );
@@ -77,6 +80,51 @@ export function chain(links: Link[], prefix = 's', depth = 0): Record<string, At
   );
 }
 
+const PY_PUNCTUATION: typeof PUNCTUATION = {
+  '(': ['Buka kurung.', { '{': 'Di sini dipakai kurung biasa.', '[': '`[` untuk list atau posisi.', '<': '`<` adalah pembanding, bukan kurung.' }],
+  ')': ['Tutup kurung.', { ']': 'Pasangan `(` adalah `)`.', '}': '`}` menutup dict atau set.', ':': 'Tutup dulu kurungnya.' }],
+  '[': ['Buka kurung siku.', { '(': 'List dan posisi memakai `[`.', '{': '`{` membuka dict atau set.', '<': '`<` adalah pembanding.' }],
+  ']': ['Tutup kurung siku.', { ')': 'Pasangan `[` adalah `]`.', '}': '`}` menutup dict atau set.', ':': 'Tutup dulu kurung sikunya.' }],
+  '.': ['Pakai method miliknya.', { ',': '`,` memisahkan nilai.', ':': '`:` membuka blok.', '=': '`=` mengisi nilai.' }],
+  ',': ['Pisahkan dengan apa?', { ';': 'Pemisahnya koma.', '.': '`.` mengakses method.', ':': 'Pemisahnya koma.' }],
+  ':': ['Baris ini membuka blok. Akhiri dengan apa?', { ';': 'Python tidak memakai `;`.', '{': 'Di Python blok ditandai indentasi, bukan `{`.', '=': '`=` mengisi nilai.' }],
+};
+
+/** Ends a line that does not open a block. */
+export const NL = '\n';
+
+/**
+ * chain() for Python. A `:` outside brackets ends the line and opens a block, NL ends any other line, and the token
+ * OUT leaves a block. Leaving is a choice: nothing on screen says when it is time.
+ */
+export function pyChain(links: Link[], prefix = 's', depth = 0): Record<string, AtomicStep> {
+  const steps: AtomicStep[] = [];
+  links.forEach((link, i) => {
+    if (link === NL) {
+      steps.at(-1)!.newlineAfter = true;
+      return;
+    }
+    const known = typeof link === 'string' ? PY_PUNCTUATION[link] : undefined;
+    if (typeof link === 'string' && !known) throw new Error(`Token "${link}" butuh prompt dan wrongHints`);
+    const token = typeof link === 'string' ? link : link[0];
+    const [prompt, wrongHints] = known ?? [link[1], link[2] as Record<string, string>];
+    if (token === '(' || token === '[') depth++;
+    if (token === ')' || token === ']') depth--;
+    const last = links.slice(i + 1).every((l) => l === NL);
+    steps.push({
+      prompt,
+      options: [token, ...Object.keys(wrongHints)],
+      accept: { [token]: last ? null : `${prefix}${steps.length + 2}` },
+      wrongHints,
+      ...(token === ':' && depth === 0 && { newlineAfter: true, indentDelta: 1 }),
+    });
+  });
+  return Object.fromEntries(steps.map((step, i) => [`${prefix}${i + 1}`, step]));
+}
+
+/** The token that leaves a block, as a Pre-Hard step. */
+export const leave = (prompt: string, wrongHints: Record<string, string>): Link => [OUT, prompt, wrongHints];
+
 /**
  * Adds a second path to a finished single-path graph. Both share every step before `at`.
  * `prompts`: path name -> question at the parting step, the original path first.
@@ -90,6 +138,8 @@ export function addPath(
   token: string,
   wrongHints: Record<string, string>,
   rest: Link[],
+  /** chain, or pyChain for Python. */
+  make = chain,
 ): Record<string, AtomicStep> {
   const [oldPath, newPath] = Object.keys(prompts);
   const tokenOf = (id: string) => Object.keys(steps[id].accept)[0];
@@ -113,6 +163,59 @@ export function addPath(
       branchOn: { [old]: oldPath, [token]: newPath },
       wrongHints,
     },
-    ...chain(rest, newPath, depth),
+    ...make(rest, newPath, depth),
   };
+}
+
+/**
+ * A JavaScript stage with types added. `swap` replaces code in the lines or in an answer; `{{name}}` in it becomes a new
+ * slot, taken from `extra`. A slot whose answer changes needs its whole new text in `slots`, under the old answer.
+ */
+export function typed(
+  stage: GuidedStage,
+  swap: Record<string, string>,
+  extra: Record<string, GuidedBlank> = {},
+  slots: Record<string, GuidedBlank> = {},
+): GuidedStage {
+  let code = stage.lines.map((parts) => parts.map((p) => (p.kind === 'code' ? p.text : `{{${p.blankIndex}}}`)).join('')).join('\n');
+  for (const [from, to] of Object.entries(swap)) {
+    if (!code.includes(from)) throw new Error(`"${from}" tidak ada di kode`);
+    code = code.replace(from, to);
+  }
+  for (const answer of Object.keys(slots)) if (!stage.blanks.some((b) => b.answer === answer)) throw new Error(`Tidak ada slot "${answer}"`);
+  const blanks: GuidedBlank[] = [];
+  const template = code.replace(/\{\{(\w+)\}\}/g, (_, name: string) => {
+    const old = stage.blanks[Number(name)];
+    const blank = extra[name] ?? slots[old?.answer] ?? old;
+    if (!blank) throw new Error(`Slot "${name}" belum dibuat`);
+    return `{{${blanks.push(blank) - 1}}}`;
+  });
+  return { ...stage, lines: codeLines(template, 'ts'), blanks };
+}
+
+/** Where the slots of a JavaScript stage are after typed(). */
+export const slotOf = (stage: GuidedStage, answer: string): number => {
+  const at = stage.blanks.findIndex((b) => b.answer === answer);
+  if (at < 0) throw new Error(`Tidak ada slot "${answer}"`);
+  return at;
+};
+
+type Problem = { starterCode: string; samples: { name: string; code: string; expectPass: boolean }[] };
+
+/** Adds types to a problem's starter code and sample solutions. A sample keeps the parts of `swap` it does not contain. */
+export function typedProblem<T extends Problem>(problem: T, swap: Record<string, string>): T {
+  const add = (code: string) => Object.entries(swap).reduce((text, [from, to]) => text.replace(from, to), code);
+  return { ...problem, starterCode: add(problem.starterCode), samples: problem.samples.map((s) => ({ ...s, code: add(s.code) })) };
+}
+
+/** Pre-Hard steps with other token texts, for example a name with its type. */
+export function retoken(steps: Record<string, AtomicStep>, swap: Record<string, string>): Record<string, AtomicStep> {
+  const of = (token: string) => swap[token] ?? token;
+  const keys = <V>(map: Record<string, V>) => Object.fromEntries(Object.entries(map).map(([token, v]) => [of(token), v]));
+  return Object.fromEntries(
+    Object.entries(steps).map(([id, step]) => [
+      id,
+      { ...step, options: step.options.map(of), accept: keys(step.accept), wrongHints: keys(step.wrongHints), ...(step.branchOn && { branchOn: keys(step.branchOn) }) },
+    ]),
+  );
 }

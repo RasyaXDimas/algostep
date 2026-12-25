@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { LESSONS, loadLesson } from '../index';
+import { loadLesson } from '../index';
 import { pathCode } from '../../../engine/atomicEngine';
-import { GUIDED_TIERS, guidedVariants, type GuidedStage, type TraceFrame } from '../../../types/curriculum';
+import { GUIDED_TIERS, guidedVariants, type GuidedStage, type Lang, type TraceFrame } from '../../../types/curriculum';
+import { CASES, getPython, withoutTypes } from './languages';
 
 /**
  * Runs the code a trace belongs to and checks that every frame really happens, in order.
@@ -10,6 +11,32 @@ import { GUIDED_TIERS, guidedVariants, type GuidedStage, type TraceFrame } from 
 
 type Env = Record<string, unknown>;
 const PLACEHOLDER = /^[-–—]?$/;
+
+/** Python reports its own variables, before every line and at the end. */
+const RECORDER = `
+import json, sys
+def record(code, args):
+    states, scope = [], {}
+    def plain(v):
+        return v if isinstance(v, (int, float, str, bool)) else [plain(x) for x in v] if isinstance(v, (list, tuple)) else 'None' if v is None else {}
+    def trace(frame, event, arg):
+        if len(states) > 5000:
+            raise RuntimeError('loop')
+        if frame.f_code.co_filename == 'kode':
+            states.append({**(states[-1] if states else {}), **{k: plain(v) for k, v in frame.f_locals.items()}})
+        return trace
+    exec(compile(code, 'kode', 'exec'), scope)
+    fn = [v for v in scope.values() if callable(v)][-1]
+    sys.settrace(trace)
+    try:
+        fn(*json.loads(args))
+    except Exception:
+        pass
+    finally:
+        sys.settrace(None)
+    return json.dumps(states)
+record`;
+let record: ((code: string, args: string) => string) | undefined;
 
 /** Every state the named variables go through, with the last value kept after a variable leaves its scope. */
 function run(code: string, names: string[], args: unknown[]): Env[] {
@@ -46,11 +73,11 @@ function run(code: string, names: string[], args: unknown[]): Env[] {
   return states;
 }
 
-function firstFalseFrame(code: string, frames: TraceFrame[], args: unknown[]): string | null {
+function firstFalseFrame(code: string, frames: TraceFrame[], args: unknown[], lang: Lang): string | null {
   const names = [...new Set(frames.flatMap((f) => Object.keys(f.variables)))].filter(
     (n) => /^[A-Za-z_$][\w$]*$/.test(n) && new RegExp(`\\b${n}\\b`).test(code),
   );
-  const states = run(code, names, args);
+  const states = lang === 'py' ? (JSON.parse(record!(code, JSON.stringify(args))) as Env[]) : run(code, names, args);
   let from = 0;
   for (const [f, frame] of frames.entries()) {
     const wanted = Object.entries(frame.variables).filter(([n, v]) => names.includes(n) && !PLACEHOLDER.test(String(v)));
@@ -92,13 +119,14 @@ function guesses(param: string, frames: TraceFrame[]): unknown[] {
   return out;
 }
 
-function check(code: string, frames: TraceFrame[]): string | null {
+function check(source: string, frames: TraceFrame[], lang: Lang): string | null {
+  const code = lang === 'ts' ? withoutTypes(source) : source;
   const params = /\(([^)]*)\)/.exec(code)![1].split(',').map((p) => p.trim());
   const lists = params.map((p) => guesses(p, frames));
   const missing = params.filter((_, i) => lists[i].length === 0);
   if (missing.length > 0) return `the first frame must show the input: ${missing.join(', ')} (as a variable, or as \`array\`)`;
   const combos = lists.reduce<unknown[][]>((acc, list) => acc.flatMap((a) => list.map((v) => [...a, v])), [[]]);
-  const results = combos.map((args) => firstFalseFrame(code, frames, args));
+  const results = combos.map((args) => firstFalseFrame(code, frames, args, lang));
   // Report the guess that got furthest; the others used the wrong input.
   return results.includes(null) ? null : results.sort((a, b) => parseInt(b!.slice(6)) - parseInt(a!.slice(6)))[0];
 }
@@ -107,17 +135,18 @@ const guidedCode = (stage: GuidedStage) =>
   stage.lines.map((l) => l.map((p) => (p.kind === 'code' ? p.text : stage.blanks[p.blankIndex].answer)).join('')).join('\n');
 
 describe('traces show what the code really does', () => {
-  it.each(LESSONS.map((l) => l.id))('%s', async (id) => {
-    const lesson = await loadLesson(id);
+  it.each(CASES)('%s %s', { timeout: 60_000 }, async (id, lang) => {
+    const lesson = await loadLesson(id, lang);
+    if (lang === 'py') record ??= (await getPython()).runPython(RECORDER);
     const problems: string[] = [];
     for (const tier of GUIDED_TIERS) {
       guidedVariants(lesson, tier).forEach((stage, i) => {
-        const wrong = check(guidedCode(stage), stage.trace);
+        const wrong = check(guidedCode(stage), stage.trace, lang);
         if (wrong) problems.push(`${tier}#${i}: ${wrong}`);
       });
     }
     for (const [branch, trace] of Object.entries(lesson.tiers.prehard.traceByBranch)) {
-      const wrong = check(pathCode(lesson.tiers.prehard, branch), trace);
+      const wrong = check(pathCode(lesson.tiers.prehard, branch), trace, lang);
       if (wrong) problems.push(`prehard ${branch}: ${wrong}`);
     }
     expect(problems).toEqual([]);
